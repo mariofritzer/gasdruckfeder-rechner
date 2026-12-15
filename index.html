@@ -2249,7 +2249,7 @@
       const sp = state.spring;
       let head = offer
         ? `<div class="spec-note">Erkannt: ${offer.len} mm, Hub ${offer.stroke} mm${offer.guessed ? ' <b>(Hub nur geschätzt, bitte im Angebot prüfen!)</b>' : ''}, ${offer.force} N</div>` : '';
-      if (!res.keep.length) head += `<div class="alert-box alert-warn">${offer ? 'Diese Feder' : 'Keine gängige Größe'} passt nicht auf die jetzigen Punkte A und B.${res.moved.length ? ' Mit versetztem Punkt geht es:' : ''}</div>`;
+      if (!res.keep.length) head += `<div class="alert-box alert-warn">${offer ? 'Diese Feder passt nicht' : 'Keine gängige Größe passt'} auf die jetzigen Punkte A und B.${res.moved.length ? ' Mit versetztem Punkt geht es:' : ''}</div>`;
       if (!shopResults.length) head += '<div class="alert-box alert-err">Auch mit versetztem Punkt nichts gefunden. Anderen Fixpunkt, die Federanzahl oder die Sperrzonen prüfen.</div>';
       box.innerHTML = head + shopResults.map((r, i) => {
         const where = r.move ? `Punkt ${r.move} versetzen auf <b>X ${r.move === 'A' ? r.ax : r.bx} / Y ${r.move === 'A' ? r.ay : r.by}</b>` : '<b>A und B bleiben, wo sie sind</b>';

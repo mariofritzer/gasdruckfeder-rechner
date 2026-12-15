@@ -31,6 +31,63 @@ Eine einzige HTML-Datei, kein Server und keine Installation. Läuft im Browser a
 4. Unter **Ergebnis** den Kraftverlauf prüfen und bei **Was soll ich kaufen?** eine Feder suchen.
 5. Punkte A und B an die Stelle setzen, wo die Federaugen wirklich sitzen, und das Ergebnis nochmal prüfen.
 
+## Die Oberfläche erklärt
+
+### Übersicht
+
+![Übersicht](docs/01-uebersicht.png)
+
+1. **Bauteileliste** – alles, was du zeichnest: Rahmen (*Fix*), Klappe, Verstärkungen und Sperrzonen. Auge = ein-/ausblenden, ✕ = löschen. Die Masse jedes Teils wird aus Fläche, Tiefe und Material berechnet.
+2. **Eigenschaften** des gewählten Teils: Rolle (Klappe / Fixteil / No-Mount), Größe, Position, Drehung, Material. Bei Sperrzonen legst du hier fest, wofür sie gilt (Punkt A, Punkt B, Feder) und welchen Sicherheitsabstand sie hat.
+3. **O** – der Drehpunkt der Klappe. Per Maus/Finger verschiebbar oder über die Felder X/Y eingeben.
+4. **A** – Anlenkpunkt der Feder am Rahmen (fest). Kann frei in der Luft liegen, wenn du noch nichts gebaut hast.
+5. **B** – Anlenkpunkt der Feder an der Klappe. Bewegt sich beim Schwenken mit.
+6. **H** – Griff, an dem du die Klappe bedienst. Hier wird die Handkraft in kg angezeigt (z. B. −3,0 kg = Klappe drückt nach „zu“).
+7. **S** – Schwerpunkt der Klappe, aus allen Klappenteilen berechnet.
+8. **Sperrzone (No-Mount)** – hier darf weder A noch B noch die Feder hin (rot schraffiert).
+9. **Werkzeugleiste** – Raster-Snap, Heatmap, Zoom, Zentrieren.
+10. **Animation** – Play oder Schieberegler: die Klappe schwenkt durch den Bereich, Kollisionen werden markiert.
+11. **Gasdruckfeder & Schwenkbereich** – Anzahl Federn, Ausschubkraft F1 (bei 20 °C), Progression, Winkelbereich, Drehpunkt, Temperatur (heute, kältester, heißester Tag) und – falls schon gekauft – Hub, Länge und Reibung.
+12. **Endlagen-Andruckkräfte** – wie fest soll die Klappe unten und oben angedrückt werden? Dazu die Optionen für Punkt A/B in der Luft, Kollisionsprüfung und der Suchmodus für den Optimierer.
+
+### Heatmap: wo soll Punkt A hin?
+
+![Heatmap](docs/02-heatmap.png)
+
+1. **Heatmap-Knopf** – berechnet im Hintergrund für viele Positionen von A, wie gut sie passen.
+2. **Legende** – grün = sehr gut, gelb = Kompromiss, rot = blockiert oder unmöglich (Sperrzone, Kollision, Feder passt nicht).
+3. **Klick auf ein Feld** setzt A genau dorthin.
+
+### Live-Auswertung und Kraftverlauf
+
+![Auswertung](docs/03-kraftverlauf.png)
+
+1. **Klappenmasse** und Lage des Schwerpunkts S.
+2. **Aktuelle Kraft am Griff** beim eingestellten Winkel (Minus = drückt zu, Plus = drückt auf).
+3. **Federlänge min/max** und Hub über den ganzen Schwenkbereich, dazu die Kraft in der kurzen Stellung (F2).
+4. **Übertotpunkt** – ab diesem Winkel kippt die Klappe von selbst von „zu“ auf „auf“.
+5. **Kurve der Handkraft** über den Winkel: grün = Klappe wird aufgedrückt, orange = zugedrückt. Die gestrichelten Linien zeigen kalten und warmen Tag.
+6. **Legende** – violette Punkte sind deine Soll-Endlagen, rote Abschnitte Kollisionen.
+
+### Was soll ich kaufen?
+
+![Kaufen](docs/04-kaufen.png)
+
+1. **Passende Feder finden** – sucht aus gängigen Katalogtypen die Federn, die zu Geometrie und Wunschkräften passen.
+2. **Angebot prüfen** – füge einen Amazon-Text ein (z. B. „Gasdruckfeder 300 mm 400 N, 110 mm Hub“) und das Tool sagt, ob die Feder bei deinen Punkten funktioniert.
+3. **Vorschlag** mit Stückzahl, Länge und Kraft. Das Etikett zeigt, ob die Wunschkräfte getroffen werden.
+4. **Kauftext** – genau so, wie er im Shop stehen sollte (Länge, Kraft in N und kg, Hub, eingefahrene Länge, Halterung, Stückzahl).
+5. **Übernehmen** setzt Feder und, falls nötig, einen versetzten Punkt A direkt im Editor.
+
+### Am Handy
+
+![Handy](docs/05-handy.png)
+
+1. **Rückgängig / Wiederholen**, Speichern, Laden und Beispiel oben in der Kopfzeile.
+2. **Zeichenfläche** – ein Finger verschiebt Punkte, zwei Finger zoomen und verschieben die Ansicht.
+3. **Animationsleiste** mit Play und Winkel-Schieberegler.
+4. **Reiter** *Teile / Feder / Ergebnis* wechseln die Bedienfelder unter der Zeichenfläche.
+
 ## Annahmen und Grenzen
 
 - Berechnung in 2D: Alles liegt in einer Schnittebene, Gewichte werden über die Tiefe gerechnet.
