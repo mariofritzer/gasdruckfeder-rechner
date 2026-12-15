@@ -463,6 +463,10 @@
       border-radius: 8px;
     }
 
+    .dim-bar { position: absolute; bottom: 56px; left: 50%; transform: translateX(-50%); z-index: 6; display: flex; gap: 6px; align-items: center;
+      background: rgba(15, 23, 42, 0.96); border: 1px solid var(--accent); border-radius: 10px; padding: 6px 8px; max-width: calc(100% - 16px); flex-wrap: wrap; justify-content: center; }
+    .dim-bar span { font-size: 11px; color: var(--text-muted); max-width: 360px; }
+    .dim-bar input { width: 190px; font-weight: 700; }
     .poly-banner {
       position: absolute;
       bottom: 12px;
@@ -667,6 +671,29 @@
       padding: 6px 8px;
     }
 
+    /* Projekte */
+    #projModal { position: fixed; inset: 0; z-index: 210; background: rgba(2, 6, 23, 0.8); display: flex; align-items: flex-start; justify-content: center; padding: 8vh 12px 12px; }
+    .proj-box { width: min(560px, 100%); max-height: 84vh; overflow: auto; background: #0f172a; border: 1px solid var(--border); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+    .proj-head, .proj-foot { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .proj-row { display: flex; gap: 6px; align-items: center; padding: 7px 9px; border: 1px solid var(--border); border-radius: 8px; background: rgba(255,255,255,0.03); }
+    .proj-row.cur { border-color: var(--accent); background: rgba(56,189,248,0.1); }
+    .proj-row .nm { flex: 1; text-align: left; font-weight: 600; background: none; border: none; color: inherit; cursor: pointer; padding: 2px 4px; }
+    .proj-row small { color: var(--text-muted); font-size: 10px; }
+
+    /* Maßblatt */
+    #sheetModal { position: fixed; inset: 0; z-index: 200; background: rgba(2, 6, 23, 0.92); display: flex; flex-direction: column; }
+    #sheetModal .sheet-bar { display: flex; gap: 8px; align-items: center; padding: 8px 12px; background: var(--panel, #0f172a); border-bottom: 1px solid var(--border); }
+    #sheetModal .sheet-body { flex: 1; overflow: auto; padding: 12px; display: flex; justify-content: center; align-items: flex-start; }
+    #sheetCanvas { width: 100%; max-width: 1400px; height: auto; background: #fff; border-radius: 6px; }
+    @media print {
+      body > *:not(#sheetModal) { display: none !important; }
+      #sheetModal { position: static; background: #fff; display: block !important; }
+      #sheetModal .sheet-bar { display: none; }
+      #sheetModal .sheet-body { padding: 0; overflow: visible; }
+      #sheetCanvas { max-width: 100%; width: 100%; border-radius: 0; }
+      body { height: auto; overflow: visible; background: #fff; }
+    }
+
     /* Toast */
     #toast {
       position: fixed;
@@ -756,11 +783,14 @@
         <span class="autosave-dot"></span>
         <span>Autosave aktiv</span>
       </div>
+      <button id="projBtn" onclick="openProjects()" title="Projekte verwalten">📁<span class="btn-text"> <span id="projName">Projekt</span> ▾</span></button>
       <button id="undoBtn" onclick="undo()" title="Rückgängig (Strg+Z)">↶</button>
       <button id="redoBtn" onclick="redo()" title="Vorwärts (Strg+Y)">↷</button>
       <button onclick="saveProjectJSON()" title="Speichern">💾<span class="btn-text"> Speichern</span></button>
       <button onclick="document.getElementById('fileInput').click()" title="Laden">📂<span class="btn-text"> Laden</span></button>
       <input type="file" id="fileInput" accept=".json" style="display:none">
+      <button onclick="openSheet()" title="Montage-Maßblatt">📐<span class="btn-text"> Maßblatt</span></button>
+      <button id="langBtn" onclick="toggleLang()" title="Language / Sprache">🌐<span class="btn-text"> <span class="lang-label">EN</span></span></button>
       <button onclick="resetToExample()" title="Beispiel">🔄<span class="btn-text"> Beispiel</span></button>
     </div>
   </header>
@@ -970,6 +1000,7 @@
             <button onclick="zoomCanvas(1.2)" title="Vergrößern">＋</button>
             <button onclick="zoomCanvas(1/1.2)" title="Verkleinern">－</button>
             <button onclick="resetView()" title="Ansicht zentrieren">🎯 Zentrieren</button>
+            <button id="dimBtn" onclick="showDimBar('')" title="Maße direkt eintippen (oder einfach Zahlen tippen)">📏 Maße</button>
           </div>
           <div class="toolbar-group" style="font-variant-numeric:tabular-nums; color:var(--text-muted); font-size:11px;">
             <span id="coordReadout">X: 0 mm | Y: 0 mm</span>
@@ -987,6 +1018,12 @@
         </div>
 
         <!-- Polygon-Banner -->
+        <div id="dimBar" class="dim-bar" style="display:none;">
+          <span id="dimHint"></span>
+          <input type="text" id="dimInput" autocomplete="off" spellcheck="false" inputmode="text" onkeydown="onDimKey(event)">
+          <button class="success" style="padding:3px 9px;" onclick="applyDim()">✓</button>
+          <button style="padding:3px 9px;" onclick="hideDimBar()">✕</button>
+        </div>
         <div id="polyBanner" class="poly-banner">
           <span>⬠ Polygon-Modus: Klicke Punkte • Doppelklick / Enter / grüner Punkt zum Schließen</span>
           <button onclick="finishPolygon()" class="success" style="padding:3px 8px;">Fertig</button>
@@ -1144,6 +1181,34 @@
         </button>
       </div>
 
+      <!-- Lastfälle -->
+      <div class="section">
+        <div class="section-title"><span>🌬️ Lastfälle & Sicherheit</span></div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Wind (km/h)</label>
+            <input type="number" id="ldWind" min="0" step="5" oninput="onLoadInput('windKmh', this.value, 0)">
+          </div>
+          <div class="form-group">
+            <label>Wind drückt</label>
+            <select id="ldWindDir" onchange="onLoadInput('windDir', this.value)">
+              <option value="1">Richtung AUF (+)</option>
+              <option value="-1">Richtung ZU (−)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Zusatzlast auf Klappe (kg)</label>
+            <input type="number" id="ldExtra" min="0" step="1" oninput="onLoadInput('extraKg', this.value, 0)">
+          </div>
+          <div class="form-group">
+            <label>Federkraftverlust Alter (%)</label>
+            <input type="number" id="ldAge" min="0" max="50" step="1" oninput="onLoadInput('ageLossPct', this.value, 0, 50)">
+          </div>
+        </div>
+        <div id="ldInfo" class="spec-note"></div>
+        <div class="spec-note">Lastfälle ändern die Optimierung nicht. Sie erscheinen als weiße Strichlinie im Diagramm und werden an beiden Endlagen geprüft. Zusatzlast (z. B. Schnee) wirkt im Schwerpunkt, Wind senkrecht auf die Klappenfläche (Worst Case, Beiwert 1,2).</div>
+      </div>
+
       <!-- Einkauf -->
       <div class="section" style="border-color: rgba(34, 197, 94, 0.5);">
         <div class="section-title"><span style="color:#86efac;">🛒 Was soll ich kaufen?</span></div>
@@ -1184,6 +1249,13 @@
         <div id="plausibilityList" style="display:flex; flex-direction:column; gap:4px;"></div>
       </div>
 
+      <!-- Endlagen-Aufprall -->
+      <div class="section">
+        <div class="section-title"><span>🔨 Endlagen-Dämpfung (Aufprall)</span></div>
+        <div id="impactBox" style="display:flex; flex-direction:column; gap:4px;"></div>
+        <div id="impactTip" class="spec-note"></div>
+      </div>
+
       <!-- Kraft-Winkel-Diagramm -->
       <div class="section">
         <div class="section-title"><span>Handkraft-Verlauf am Griff H (kg)</span></div>
@@ -1196,6 +1268,7 @@
             <div class="legend-item"><span class="legend-dot" style="background:rgba(239,68,68,0.65)"></span> Kollision</div>
             <div class="legend-item"><span class="legend-dot" style="background:#60a5fa"></span> kalt (gestrichelt)</div>
             <div class="legend-item"><span class="legend-dot" style="background:#f87171"></span> warm (gestrichelt)</div>
+            <div class="legend-item"><span class="legend-dot" style="background:#e2e8f0"></span> Lastfall (Strich-Punkt)</div>
           </div>
         </div>
       </div>
@@ -1221,6 +1294,31 @@
       </div>
 
     </aside>
+  </div>
+
+  <!-- Projekte -->
+  <div id="projModal" style="display:none;">
+    <div class="proj-box">
+      <div class="proj-head"><b>📁 Projekte</b><span style="flex:1"></span><button onclick="closeProjects()">✕</button></div>
+      <div id="projList"></div>
+      <div class="proj-foot">
+        <button class="primary" onclick="newProject(false)">＋ Neues Projekt (leer)</button>
+        <button onclick="newProject(true)">＋ Neu aus Beispiel</button>
+      </div>
+      <div class="spec-note">Projekte liegen im Browser dieses Geräts. Mit 💾 Speichern erstellst du zusätzlich eine Datei zum Sichern oder Weitergeben.</div>
+    </div>
+  </div>
+
+  <!-- Montage-Maßblatt -->
+  <div id="sheetModal" style="display:none;">
+    <div class="sheet-bar">
+      <b>📐 Montage-Maßblatt</b>
+      <span style="flex:1"></span>
+      <button class="primary" onclick="saveSheetPNG()">🖼️ PNG speichern</button>
+      <button onclick="window.print()">🖨️ Drucken / PDF</button>
+      <button onclick="closeSheet()">✕ Schließen</button>
+    </div>
+    <div class="sheet-body"><canvas id="sheetCanvas"></canvas></div>
   </div>
 
   <!-- Toast-Benachrichtigung -->
@@ -1303,6 +1401,7 @@
         target1Kg: 3.0, target1Dir: -1,
         target2Kg: 4.0, target2Dir: 1
       },
+      loads: { windKmh: 0, windDir: 1, extraKg: 0, ageLossPct: 0 },
       view: {
         offsetX: 280,
         offsetY: 360,
@@ -1774,6 +1873,80 @@
       };
     }
 
+
+    // Geometrie der Klappe: Windangriffsfläche, Trägheitsmoment um O, äußerster Punkt
+    function flapGeometry(cog) {
+      const sp = state.spring;
+      const pts = [];
+      let depth = 0, inertia = 0;
+      state.parts.forEach(p => {
+        if (getPartRole(p) !== 'flap' || p.hidden) return;
+        const sh = getPartWorldShape(p, 0);
+        const q = sh.type === 'circle'
+          ? [{ x: sh.cx - sh.r, y: sh.cy }, { x: sh.cx + sh.r, y: sh.cy }, { x: sh.cx, y: sh.cy - sh.r }, { x: sh.cx, y: sh.cy + sh.r }]
+          : sh.pts;
+        if (!q.length) return;
+        pts.push(...q);
+        depth = Math.max(depth, p.depth || 1000);
+        const xs = q.map(v => v.x), ys = q.map(v => v.y);
+        const bw = Math.max(...xs) - Math.min(...xs), bh = Math.max(...ys) - Math.min(...ys);
+        const own = sh.type === 'circle' ? sh.r * sh.r / 2 : (bw * bw + bh * bh) / 12;
+        const dx = (p._cx || 0) - sp.ox, dy = (p._cy || 0) - sp.oy;
+        inertia += (p._mass || 0) * (dx * dx + dy * dy + own) / 1e6;
+      });
+      if (!pts.length) return { areaM2: 0, armM: 0, inertia: 0, rTipM: 0 };
+      let ux = cog.x - sp.ox, uy = cog.y - sp.oy;
+      const ul = Math.hypot(ux, uy);
+      if (ul < 1) { ux = 1; uy = 0; } else { ux /= ul; uy /= ul; }
+      let tMin = Infinity, tMax = -Infinity, rTip = 0;
+      pts.forEach(v => {
+        const t = (v.x - sp.ox) * ux + (v.y - sp.oy) * uy;
+        if (t < tMin) tMin = t;
+        if (t > tMax) tMax = t;
+        rTip = Math.max(rTip, Math.hypot(v.x - sp.ox, v.y - sp.oy));
+      });
+      return {
+        areaM2: Math.max(0, tMax - tMin) / 1000 * depth / 1000,
+        armM: Math.abs(tMin + tMax) / 2000,
+        inertia, rTipM: rTip / 1000
+      };
+    }
+
+    // Lastfall: Wind (senkrecht auf die Klappenfläche), Zusatzlast im Schwerpunkt, Federalterung
+    function loadCase(c) {
+      const L = state.loads, sp = state.spring;
+      const v = L.windKmh / 3.6;
+      const pressure = 0.5 * 1.25 * v * v * 1.2; // Staudruck mal Beiwert 1,2 (ebene Platte)
+      const windN = pressure * c.geo.areaM2;
+      const windM = L.windDir * windN * c.geo.armM;
+      const forces = c.samples.map(s => {
+        const mSpring = sp.count * s.springF * (1 - L.ageLossPct / 100) * (s.leverArm / 1000);
+        const mExtra = -L.extraKg * G * ((s.cogW.x - sp.ox) / 1000);
+        return ((s.mGrav + mExtra + mSpring) * c.dirOpen + windM) / c.rHandleM / G;
+      });
+      return { active: L.windKmh > 0 || L.extraKg > 0 || L.ageLossPct > 0, pressure, windN, windM, forces };
+    }
+
+    // Aufprall an der Endlage: Klappe wird dort losgelassen, wo sie noch gegen den Anschlag beschleunigt
+    function impactAt(c, end) {
+      const s = c.samples, n = s.length;
+      const sgn = end === 2 ? 1 : -1;
+      const at = i => end === 2 ? s[n - 1 - i] : s[i];
+      if (n < 2 || c.geo.inertia <= 0 || sgn * at(0).mOpen <= 0) return { none: true, E: 0, v: 0, travel: 0 };
+      let E = 0, travel = 0;
+      for (let k = 0; k < n - 1; k++) {
+        const a = at(k), b = at(k + 1);
+        const ma = sgn * a.mOpen, mb = sgn * b.mOpen;
+        const dd = Math.abs(b.angle - a.angle);
+        const dth = dd * DEG2RAD;
+        if (mb <= 0) { const t = ma / (ma - mb); E += 0.5 * ma * t * dth; travel += t * dd; break; }
+        E += 0.5 * (ma + mb) * dth;
+        travel += dd;
+      }
+      const w = Math.sqrt(2 * E / c.geo.inertia);
+      return { none: false, E, w, v: w * c.geo.rTipM, travel };
+    }
+
     function runPhysics() {
       let totalMass = 0, sumMX = 0, sumMY = 0, flapCount = 0;
       const noMountParts = [];
@@ -1853,6 +2026,9 @@
           aColl: curAColl, bColl: curBColl, rodColl: curRodColl
         }
       };
+      state.calc.geo = flapGeometry(cogLocal);
+      state.calc.load = loadCase(state.calc);
+      state.calc.impact = [impactAt(state.calc, 1), impactAt(state.calc, 2)];
     }
 
     // =========================================================================
@@ -2206,8 +2382,8 @@
         t = t.replace(m[0], ' ');
         return parseFloat(m[1]);
       };
-      let stroke = take(/(\d+)\s*mm\s*Hub/i) ?? take(/Hub\s*:?\s*(\d+)\s*mm/i);
-      const comp = take(/(\d+)\s*mm\s*(?:komprimiert|eingefahren)/i) ?? take(/(?:komprimiert|eingefahren)\s*:?\s*(\d+)\s*mm/i);
+      let stroke = take(/(\d+)\s*mm\s*(?:Hub|stroke)/i) ?? take(/(?:Hub|stroke)\s*:?\s*(\d+)\s*mm/i);
+      const comp = take(/(\d+)\s*mm\s*(?:komprimiert|eingefahren|compressed|retracted)/i) ?? take(/(?:komprimiert|eingefahren|compressed|retracted)\s*:?\s*(\d+)\s*mm/i);
       const len = take(/(\d+)\s*mm/i);
       let force = take(/(\d+(?:\.\d+)?)\s*N(?![a-zäöü])/i);
       const kg = take(/(\d+(?:\.\d+)?)\s*kg/i);
@@ -2735,7 +2911,7 @@
 
     function copyText(text) {
       const ta = document.createElement('textarea');
-      ta.value = text;
+      ta.value = tr(text);
       ta.style.position = 'fixed';
       ta.style.opacity = '0';
       document.body.appendChild(ta);
@@ -3225,7 +3401,8 @@
       const ch = h - padT - padB;
 
       const { t1, t2 } = getTargetForcesKg();
-      const maxY = Math.max(5, Math.ceil(Math.max(c.maxAbsForceKg, Math.abs(t1), Math.abs(t2)) * 1.2));
+      const lcMax = c.load && c.load.active ? Math.max(...c.load.forces.map(Math.abs)) : 0;
+      const maxY = Math.max(5, Math.ceil(Math.max(c.maxAbsForceKg, lcMax, Math.abs(t1), Math.abs(t2)) * 1.2));
       const a0 = state.spring.startAngle;
       const a1 = state.spring.endAngle;
       const aSpan = (a1 - a0) || 1;
@@ -3281,6 +3458,17 @@
         chartCtx.stroke();
       });
       chartCtx.setLineDash([]);
+
+      // Lastfall (Wind, Zusatzlast, Alterung)
+      if (c.load && c.load.active) {
+        chartCtx.lineWidth = 1.6;
+        chartCtx.setLineDash([6, 2, 1, 2]);
+        chartCtx.strokeStyle = '#e2e8f0';
+        chartCtx.beginPath();
+        c.samples.forEach((sm, i) => chartCtx[i ? 'lineTo' : 'moveTo'](xOf(sm.angle), yOf(c.load.forces[i])));
+        chartCtx.stroke();
+        chartCtx.setLineDash([]);
+      }
 
       // Kollision Klappe / Fixteil
       chartCtx.fillStyle = 'rgba(239, 68, 68, 0.25)';
@@ -3696,6 +3884,10 @@
       document.getElementById('t2Kg').value = state.targets.target2Kg;
       document.getElementById('t2Dir').value = state.targets.target2Dir;
       document.getElementById('chkRespectNoMount').checked = state.respectNoMount;
+      document.getElementById('ldWind').value = state.loads.windKmh;
+      document.getElementById('ldWindDir').value = state.loads.windDir;
+      document.getElementById('ldExtra').value = state.loads.extraKg;
+      document.getElementById('ldAge').value = state.loads.ageLossPct;
 
       document.getElementById('lblEnd1A').textContent = `${sp.startAngle}°`;
       document.getElementById('lblEnd2A').textContent = `${sp.endAngle}°`;
@@ -3706,6 +3898,13 @@
       state.angle = Math.max(parseFloat(slider.min), Math.min(parseFloat(slider.max), state.angle));
       slider.value = state.angle;
       document.getElementById('angleReadout').textContent = `${state.angle.toFixed(1)}°`;
+    }
+
+    function onLoadInput(key, val, min = -Infinity, max = Infinity) {
+      let v = parseFloat(val);
+      if (!Number.isFinite(v)) v = 0;
+      state.loads[key] = Math.max(min, Math.min(max, v));
+      updateUI();
     }
 
     function onAngleRangeChange() {
@@ -3795,11 +3994,48 @@
       const sp = state.spring;
       if (!sp.airA && !onPart(sp.ax, sp.ay, 'fixed')) alerts.push({ cls: 'alert-warn', txt: '⚠️ Punkt A liegt in der Luft (kein Fixteil in der Nähe).' });
       if (!sp.airB && !onPart(sp.bx, sp.by, 'flap')) alerts.push({ cls: 'alert-warn', txt: '⚠️ Punkt B liegt in der Luft (kein Klappenteil in der Nähe).' });
+      // Lastfall-Prüfung an den Endlagen
+      const lc = c.load;
+      if (lc.active) {
+        const t = state.targets;
+        const n = lc.forces.length - 1;
+        [[1, 0, t.target1Dir], [2, n, t.target2Dir]].forEach(([e, i, dir]) => {
+          const f = lc.forces[i];
+          if (f * dir < -0.05) {
+            alerts.push({ cls: 'alert-err', txt: `🌬️ Lastfall: Klappe bleibt in Endlage ${e} nicht in Position (Kraft ${f >= 0 ? '+' : ''}${f.toFixed(1)} kg, soll ${dir > 0 ? 'AUF' : 'ZU'}).` });
+          }
+        });
+      }
+      c.impact.forEach((im, i) => {
+        if (!im.none && im.v >= 1.0) {
+          alerts.push({ cls: 'alert-warn', txt: `🔨 Endlage ${i + 1}: harter Aufprall (≈ ${im.v.toFixed(1)} m/s). Endanschlag oder Dämpfung einplanen.` });
+        }
+      });
       if (alerts.length === 0) {
         alerts.push({ cls: 'alert-ok', txt: '✓ Geometrie, Hub und Sperrzonen sind plausibel.' });
       }
 
       box.innerHTML = alerts.map(a => `<div class="alert-box ${a.cls}">${a.txt.replace(/</g, '&lt;')}</div>`).join('');
+
+      // Lastfall-Info
+      const g = c.geo;
+      document.getElementById('ldInfo').textContent =
+        `Windfläche ${g.areaM2.toFixed(2)} m² · Winddruck ${Math.round(lc.pressure)} Pa · Windkraft ${Math.round(lc.windN)} N`;
+
+      // Endlagen-Aufprall
+      const rate = v => v < 0.3 ? ['sanft', '#4ade80'] : v < 1.0 ? ['spürbar', '#fbbf24'] : v < 2.0 ? ['hart', '#fb923c'] : ['sehr hart', '#f87171'];
+      const ends = [state.spring.startAngle, state.spring.endAngle];
+      document.getElementById('impactBox').innerHTML = c.impact.map((im, i) => {
+        if (im.none) return `<div class="alert-box alert-ok">Endlage ${i + 1} (${ends[i]}°): kein Aufprall, die Feder drückt von der Endlage weg.</div>`;
+        const [lbl, col] = rate(im.v);
+        return `<div class="alert-box" style="border-color:${col}55; background:${col}14; color:#e2e8f0;">Endlage ${i + 1} (${ends[i]}°): <b style="color:${col}">${lbl}</b> · ${im.v.toFixed(2)} m/s am Klappenende · ${im.E.toFixed(1)} J · Anlauf ${im.travel.toFixed(0)}°</div>`;
+      }).join('');
+      const worst = Math.max(...c.impact.map(im => im.none ? 0 : im.v));
+      document.getElementById('impactTip').textContent = worst >= 1.0
+        ? 'Empfehlung: Gummipuffer oder Endanschlag mit Dämpfung vorsehen, Gasfeder mit Endlagendämpfung (hydraulisch) wählen oder die Andruckkraft verringern.'
+        : worst >= 0.3
+          ? 'Ein Gummipuffer am Anschlag reicht in der Regel. Schätzung ohne Reibung, also eine Obergrenze.'
+          : 'Die Klappe läuft sanft in die Endlagen. Schätzung ohne Reibung, also eine Obergrenze.';
     }
 
     function updateUI() {
@@ -4314,6 +4550,105 @@
       if (e.code === 'Space') { state.spaceDown = false; cadCanvas.style.cursor = 'crosshair'; }
     });
 
+
+    // =========================================================================
+    // MASSE DIREKT TIPPEN (CAD-Stil)
+    // =========================================================================
+    // Bauteil:  800x40  → Breite × Höhe · 800 → nur Breite · x40 → nur Höhe · @100,-50 → Position · r45 → Drehung
+    // Polygon:  250 → Strecke in Mausrichtung · 250<45 → Strecke im Winkel · 100,50 → absoluter Punkt
+    function dimMode() {
+      if (state.polyMode) return 'poly';
+      const p = getSelectedPart();
+      return p ? 'part' : null;
+    }
+
+    function showDimBar(first) {
+      const mode = dimMode();
+      if (!mode) { showToast(L('Wähle zuerst ein Bauteil aus oder starte das Polygon-Werkzeug.')); return; }
+      const bar = document.getElementById('dimBar'), inp = document.getElementById('dimInput');
+      document.getElementById('dimHint').textContent = mode === 'poly'
+        ? L('Strecke tippen: 250 (Mausrichtung) · 250<45 (Winkel) · 100,50 (Punkt) · Enter = setzen, leer = fertig')
+        : L('Maße tippen: 800x40 (Breite×Höhe) · x40 · @100,-50 (Position) · r45 (Drehung) · Enter');
+      bar.style.display = 'flex';
+      inp.value = first || '';
+      inp.focus();
+      inp.setSelectionRange(inp.value.length, inp.value.length);
+    }
+
+    function hideDimBar() {
+      document.getElementById('dimBar').style.display = 'none';
+      document.getElementById('dimInput').blur();
+    }
+
+    function onDimKey(e) {
+      if (e.key === 'Enter') { e.preventDefault(); applyDim(); }
+      else if (e.key === 'Escape') { e.preventDefault(); hideDimBar(); }
+      e.stopPropagation();
+    }
+
+    const num = t => { const v = parseFloat(String(t).replace(',', '.')); return Number.isFinite(v) ? v : null; };
+
+    function applyDim() {
+      const txt = document.getElementById('dimInput').value.trim();
+      const mode = dimMode();
+      if (mode === 'poly') {
+        if (!txt) { hideDimBar(); if (state.polyDraft.length >= 3) finishPolygon(); return; }
+        let m;
+        if ((m = txt.match(/^(-?[\d.]+)\s*[,;]\s*(-?[\d.]+)$/))) {
+          state.polyDraft.push({ x: parseFloat(m[1]), y: parseFloat(m[2]) });
+        } else if ((m = txt.match(/^([\d.,]+)\s*(?:<\s*(-?[\d.,]+))?$/))) {
+          const len = num(m[1]);
+          if (len === null || !state.polyDraft.length) { showToast(L('Erst einen Startpunkt klicken oder „x,y“ eingeben.')); return; }
+          const last = state.polyDraft[state.polyDraft.length - 1];
+          let ang;
+          if (m[2] !== undefined) ang = (num(m[2]) || 0) * DEG2RAD;
+          else ang = Math.atan2(state.mouseWorld.y - last.y, state.mouseWorld.x - last.x);
+          state.polyDraft.push({ x: Math.round((last.x + len * Math.cos(ang)) * 100) / 100, y: Math.round((last.y + len * Math.sin(ang)) * 100) / 100 });
+        } else { showToast(L('Eingabe nicht verstanden.')); return; }
+        document.getElementById('dimInput').value = '';
+        drawCAD();
+        return;
+      }
+      const p = getSelectedPart();
+      if (!p) { hideDimBar(); return; }
+      if (!txt) { hideDimBar(); return; }
+      const upd = {};
+      let ok = true;
+      txt.split(/\s+/).forEach(tok => {
+        let m;
+        if ((m = tok.match(/^@\s*(-?[\d.]+)\s*[,;]\s*(-?[\d.]+)$/))) { upd.x = parseFloat(m[1]); upd.y = parseFloat(m[2]); }
+        else if ((m = tok.match(/^[rR]\s*(-?[\d.,]+)$/))) { upd.rot = num(m[1]); }
+        else if ((m = tok.match(/^([\d.,]+)\s*[xX*×]\s*([\d.,]+)$/))) { upd.w = num(m[1]); upd.h = num(m[2]); }
+        else if ((m = tok.match(/^[xX]\s*([\d.,]+)$/))) { upd.h = num(m[1]); }
+        else if ((m = tok.match(/^([\d.,]+)$/))) { upd.w = num(m[1]); }
+        else ok = false;
+      });
+      if (!ok || Object.values(upd).some(v => v === null)) { showToast(L('Eingabe nicht verstanden.')); return; }
+      if (p.type === 'polygon' && ('w' in upd || 'h' in upd)) { showToast(L('Ein Polygon hat keine Breite/Höhe. Ändere die Eckpunkte per Maus.')); return; }
+      if (p.type === 'circle') delete upd.h;
+      ['w', 'h'].forEach(k => { if (k in upd) upd[k] = Math.max(1, upd[k]); });
+      Object.keys(upd).forEach(k => { p[k] = upd[k]; });
+      if (p.type === 'polygon' && ('x' in upd || 'y' in upd)) delete upd.x;
+      invalidateHeatmap();
+      syncPropForm();
+      updateUI();
+      renderElementList();
+      showToast(`${L('Maße übernommen')}: ${Object.entries(upd).map(([k, v]) => `${{ w: window.__lang === 'en' ? 'W' : 'B', h: 'H', x: 'X', y: 'Y', rot: '∠' }[k]} ${v}`).join(', ')}`);
+      hideDimBar();
+    }
+
+    // Beim Tippen einer Zahl (ohne Fokus in einem Feld) öffnet sich die Maß-Eingabe
+    window.addEventListener('keydown', e => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const t = e.target.tagName;
+      if (t === 'INPUT' || t === 'SELECT' || t === 'TEXTAREA' || e.target.isContentEditable) return;
+      if (document.getElementById('sheetModal').style.display !== 'none' || document.getElementById('projModal').style.display !== 'none') return;
+      if (!/^[0-9@.]$/.test(e.key)) return;
+      if (!dimMode()) return;
+      e.preventDefault();
+      showDimBar(e.key);
+    });
+
     // =========================================================================
     // 13. ANIMATION, SPEICHERN, LADEN & BEISPIELPROJEKT
     // =========================================================================
@@ -4378,6 +4713,7 @@
         nextId: state.nextId,
         spring: state.spring,
         targets: state.targets,
+        loads: state.loads,
         searchMode: state.searchMode,
         respectNoMount: state.respectNoMount
       };
@@ -4427,7 +4763,7 @@
       clearTimeout(hist.timer);
       hist.timer = setTimeout(commitHistory, 400);
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(getSerializableProject()));
+        saveCurrentProject();
       } catch (e) {}
     }
 
@@ -4466,6 +4802,7 @@
       state.nextId = data.nextId || (state.parts.reduce((m, p) => Math.max(m, p.id || 0), 0) + 1);
       if (data.spring) Object.assign(state.spring, { ox: 0, oy: 0, temp: 20, tMin: -20, tMax: 35, airA: true, airB: false, mountTol: 30, collCheck: true, hingeR: 50, stroke: null, friction: 30, targetLength: null }, data.spring);
       if (data.targets) Object.assign(state.targets, data.targets);
+      state.loads = Object.assign({ windKmh: 0, windDir: 1, extraKg: 0, ageLossPct: 0 }, data.loads || {});
       if (data.searchMode) state.searchMode = data.searchMode;
       if (data.respectNoMount !== undefined) state.respectNoMount = data.respectNoMount;
       state.selectedPartId = state.parts[0] ? state.parts[0].id : null;
@@ -4531,6 +4868,7 @@
         target1Kg: 3.0, target1Dir: -1,
         target2Kg: 4.0, target2Dir: 1
       };
+      state.loads = { windKmh: 0, windDir: 1, extraKg: 0, ageLossPct: 0 };
       syncSearchModeUI();
       syncSpringInputs();
       syncPropForm();
@@ -4539,6 +4877,351 @@
       updateUI();
       refreshRecommendations(false);
       showToast('🔄 Beispielprojekt geladen.');
+    }
+
+
+    // =========================================================================
+    // MONTAGE-MASSBLATT
+    // =========================================================================
+    function shapePts(sh) {
+      return sh.type === 'circle'
+        ? [{ x: sh.cx - sh.r, y: sh.cy }, { x: sh.cx + sh.r, y: sh.cy }, { x: sh.cx, y: sh.cy - sh.r }, { x: sh.cx, y: sh.cy + sh.r }]
+        : sh.pts;
+    }
+
+    // Nächstes Teil einer Rolle zu einem Punkt (Lage bei 0°) mit Abständen zu den Kanten
+    function edgeInfo(x, y, role) {
+      let best = null;
+      state.parts.forEach(p => {
+        if (getPartRole(p) !== role || p.hidden) return;
+        const sh = getPartWorldShape(p, 0);
+        const pts = shapePts(sh);
+        if (!pts.length) return;
+        let d;
+        if (pointInWorldShape(x, y, sh, 0)) d = 0;
+        else if (sh.type === 'circle') d = Math.max(0, Math.hypot(x - sh.cx, y - sh.cy) - sh.r);
+        else { d = Infinity; for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; d = Math.min(d, distPointToSegment(x, y, a.x, a.y, b.x, b.y)); } }
+        if (!best || d < best.dist) {
+          const xs = pts.map(q => q.x), ys = pts.map(q => q.y);
+          best = { name: p.name, dist: d, left: x - Math.min(...xs), right: Math.max(...xs) - x, top: Math.max(...ys) - y, bottom: y - Math.min(...ys) };
+        }
+      });
+      return best;
+    }
+
+    function buildSheetRows() {
+      const sp = state.spring, c = state.calc;
+      const r = v => { const t = String(Math.round(v * 10) / 10); return window.__lang === 'en' ? t : t.replace('.', ','); };
+      const rows = [];
+      rows.push({ k: 'O', name: 'Drehpunkt', x: sp.ox, y: sp.oy, abs: true });
+      const eA = edgeInfo(sp.ax, sp.ay, 'fixed');
+      rows.push({ k: 'A', name: 'Feder am Rahmen', x: sp.ax - sp.ox, y: sp.ay - sp.oy, e: eA });
+      const eB = edgeInfo(sp.bx, sp.by, 'flap');
+      rows.push({ k: 'B', name: 'Feder an der Klappe', x: sp.bx - sp.ox, y: sp.by - sp.oy, e: eB, note: `(Klappe bei ${state.spring.startAngle}°)` });
+      rows.push({ k: 'H', name: 'Griff', x: sp.hx - sp.ox, y: sp.hy - sp.oy });
+      return { rows, r };
+    }
+
+    function drawSheet() {
+      const cv = document.getElementById('sheetCanvas');
+      const sp = state.spring, c = state.calc;
+      const W = 1400, DH = 700;
+      const { rows, r } = buildSheetRows();
+      const rowH = 26;
+      const buyLine = (state.lastSpecText.match(/KAUFEN: (.*)/) || [])[1] || '';
+      const infoLines = [
+        `Feder: ${sp.count}× · Länge eingefahren / ausgefahren: ${Math.round(c.lMin)} / ${Math.round(c.lMax)} mm (Mitte–Mitte) · Hub ≥ ${Math.round(c.stroke)} mm · F1 ${Math.round(sp.f1)} N je Feder (bei 20 °C)`,
+        `Klappenmasse ${c.totalMass.toFixed(1)} kg · Schwenkbereich ${sp.startAngle}° bis ${sp.endAngle}°`,
+        ...(buyLine ? [`Kaufen: ${buyLine}`] : [])
+      ];
+      const H = DH + 70 + (rows.length + 1) * rowH + 30 + infoLines.length * 24 + 40;
+      cv.width = W; cv.height = H;
+      const g = cv.getContext('2d');
+      g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
+      g.fillStyle = '#0f172a'; g.font = 'bold 26px Inter, Arial, sans-serif'; g.textBaseline = 'alphabetic'; g.textAlign = 'left';
+      g.fillText('Montage-Maßblatt Gasdruckfeder', 30, 42);
+      g.font = '14px Inter, Arial, sans-serif'; g.fillStyle = '#475569';
+      g.fillText(`Alle Maße in mm, bezogen auf den Drehpunkt O (X nach rechts, Y nach oben) · ${new Date().toLocaleDateString(UI_LOCALE())}`, 30, 66);
+
+      // Zeichenfläche: Teile in Lage Endlage 1 (voll) und Endlage 2 (gestrichelt)
+      const a1 = sp.startAngle, a2 = sp.endAngle;
+      const B1 = localToWorld(sp.bx, sp.by, a1), B2 = localToWorld(sp.bx, sp.by, a2);
+      const scene = (bx0, by0, bw, bh, detail) => {
+      g.save(); g.beginPath(); g.rect(bx0, by0, bw, bh); g.clip();
+      const pts = detail ? [{ x: sp.ox, y: sp.oy }, { x: sp.ax, y: sp.ay }, B1] : [{ x: sp.ox, y: sp.oy }, { x: sp.ax, y: sp.ay }, B1, B2];
+      const draw = [];
+      state.parts.forEach(p => {
+        if (p.hidden) return;
+        const role = getPartRole(p);
+        draw.push({ p, role, sh: getPartWorldShape(p, a1) });
+        shapePts(draw[draw.length - 1].sh).forEach(q => pts.push(q));
+        if (role === 'flap' && !detail) shapePts(getPartWorldShape(p, a2)).forEach(q => pts.push(q));
+      });
+      const fit = detail ? [{ x: sp.ox, y: sp.oy }, { x: sp.ax, y: sp.ay }, B1] : pts;
+      const xs = fit.map(q => q.x), ys = fit.map(q => q.y);
+      let minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+      if (detail) { const m = Math.max(60, 0.3 * Math.max(maxX - minX, maxY - minY)); minX -= m; maxX += m; minY -= m; maxY += m; }
+      const pad =  detail ? 70 : 50, availW = bw - 2 * pad, availH = bh - 2 * pad;
+      const sc = Math.min(availW / Math.max(1, maxX - minX), availH / Math.max(1, maxY - minY));
+      const offX = bx0 + pad + (availW - (maxX - minX) * sc) / 2 - minX * sc;
+      const offY = by0 + pad + (availH - (maxY - minY) * sc) / 2 + maxY * sc;
+      const X = v => offX + v * sc, Y = v => offY - v * sc;
+
+      const path = sh => {
+        g.beginPath();
+        if (sh.type === 'circle') g.arc(X(sh.cx), Y(sh.cy), sh.r * sc, 0, Math.PI * 2);
+        else { sh.pts.forEach((q, i) => g[i ? 'lineTo' : 'moveTo'](X(q.x), Y(q.y))); g.closePath(); }
+      };
+      const colors = { fixed: ['#cbd5e1', '#475569'], flap: ['#bae6fd', '#0369a1'], nomount: ['rgba(239,68,68,0.18)', '#dc2626'] };
+      draw.forEach(({ p, role, sh }) => {
+        if (role === 'flap' && !detail) { g.setLineDash([6, 5]); g.strokeStyle = '#94a3b8'; g.lineWidth = 1.2; path(getPartWorldShape(p, a2)); g.stroke(); g.setLineDash([]); }
+      });
+      draw.forEach(({ p, role, sh }) => {
+        const [fill, line] = colors[role] || colors.fixed;
+        path(sh); g.fillStyle = fill; g.fill(); g.strokeStyle = line; g.lineWidth = 1.6; if (role === 'nomount') g.setLineDash([5, 4]); g.stroke(); g.setLineDash([]);
+        const q = shapePts(sh); const cx = q.reduce((t, v) => t + v.x, 0) / q.length, cy = q.reduce((t, v) => t + v.y, 0) / q.length;
+        g.fillStyle = line; g.font = '12px Inter, Arial, sans-serif'; g.textAlign = 'center';
+        g.fillText(p.name + (role === 'nomount' ? ' (Sperrzone)' : ''), X(cx), Y(cy) + 4);
+      });
+
+      // Feder in beiden Endlagen
+      g.lineWidth = 3; g.strokeStyle = '#0ea5e9'; g.beginPath(); g.moveTo(X(sp.ax), Y(sp.ay)); g.lineTo(X(B1.x), Y(B1.y)); g.stroke();
+      if (!detail) { g.setLineDash([7, 5]); g.lineWidth = 2; g.strokeStyle = '#64748b'; g.beginPath(); g.moveTo(X(sp.ax), Y(sp.ay)); g.lineTo(X(B2.x), Y(B2.y)); g.stroke(); g.setLineDash([]); }
+      const lenTxt = (a, b, txt, col) => {
+        const mxp = (X(a.x) + X(b.x)) / 2, myp = (Y(a.y) + Y(b.y)) / 2;
+        g.font = 'bold 13px Inter, Arial, sans-serif'; g.fillStyle = '#fff'; const w = g.measureText(txt).width + 10;
+        g.fillRect(mxp - w / 2, myp - 18, w, 17); g.fillStyle = col; g.textAlign = 'center'; g.fillText(txt, mxp, myp - 5);
+      };
+      lenTxt({ x: sp.ax, y: sp.ay }, B1, `${Math.round(Math.hypot(B1.x - sp.ax, B1.y - sp.ay))} mm (${a1}°)`, '#0369a1');
+      if (!detail) lenTxt({ x: sp.ax, y: sp.ay }, B2, `${Math.round(Math.hypot(B2.x - sp.ax, B2.y - sp.ay))} mm (${a2}°)`, '#475569');
+
+      // Maßlinien von O zu A und B
+      const dim = (p, col) => {
+        g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 1.3; g.setLineDash([4, 3]);
+        g.beginPath(); g.moveTo(X(sp.ox), Y(sp.oy)); g.lineTo(X(p.x), Y(sp.oy)); g.lineTo(X(p.x), Y(p.y)); g.stroke(); g.setLineDash([]);
+        g.font = 'bold 13px Inter, Arial, sans-serif'; g.textAlign = 'center';
+        const dx = Math.round(p.x - sp.ox), dy = Math.round(p.y - sp.oy);
+        g.fillStyle = '#fff'; g.fillRect((X(sp.ox) + X(p.x)) / 2 - 22, Y(sp.oy) - 9, 44, 16);
+        g.fillStyle = col; g.fillText(`${dx}`, (X(sp.ox) + X(p.x)) / 2, Y(sp.oy) + 4);
+        g.save(); g.translate(X(p.x) + 4, (Y(sp.oy) + Y(p.y)) / 2); g.rotate(-Math.PI / 2);
+        g.fillStyle = '#fff'; g.fillRect(-22, -14, 44, 16); g.fillStyle = col; g.fillText(`${dy}`, 0, -2); g.restore();
+      };
+      dim({ x: sp.ax, y: sp.ay }, '#0369a1');
+      dim(B1, '#15803d');
+
+      const dot = (p, label, col) => {
+        g.beginPath(); g.arc(X(p.x), Y(p.y), 8, 0, Math.PI * 2); g.fillStyle = col; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke();
+        g.fillStyle = '#fff'; g.font = 'bold 11px Inter, Arial, sans-serif'; g.textAlign = 'center'; g.fillText(label, X(p.x), Y(p.y) + 4);
+      };
+      dot({ x: sp.ox, y: sp.oy }, 'O', '#0f172a');
+      dot({ x: sp.ax, y: sp.ay }, 'A', '#0284c7');
+      dot(B1, 'B', '#16a34a');
+      if (!detail) { g.strokeStyle = '#16a34a'; g.setLineDash([3, 3]); g.lineWidth = 1.5; g.beginPath(); g.arc(X(B2.x), Y(B2.y), 8, 0, Math.PI * 2); g.stroke(); g.setLineDash([]); }
+      g.restore();
+      g.fillStyle = '#334155'; g.font = 'bold 14px Inter, Arial, sans-serif'; g.textAlign = 'left';
+      g.fillText(detail ? 'Detail: Punkte O, A, B (Endlage 1)' : 'Übersicht: Endlage 1 und 2', bx0 + 8, by0 + 20);
+      g.strokeStyle = '#cbd5e1'; g.lineWidth = 1; g.strokeRect(bx0, by0, bw, bh);
+      };
+      scene(24, 84, 640, DH - 84, false);
+      scene(676, 84, W - 700, DH - 84, true);
+
+      // Tabelle
+      let ty = DH + 30;
+      g.textAlign = 'left'; g.fillStyle = '#0f172a'; g.font = 'bold 18px Inter, Arial, sans-serif'; g.fillText('Bohr- und Montagepunkte', 30, ty);
+      ty += 14;
+      const cols = [30, 90, 330, 430, 530, 880, 980, 1080, 1180].map((v, i) => v);
+      const head = ['Pkt', 'Bedeutung', 'X (mm)', 'Y (mm)', 'Bauteil, auf dem der Punkt sitzt', 'von links', 'von rechts', 'von oben', 'von unten'];
+      const hx = [30, 90, 330, 430, 530, 880, 970, 1060, 1150];
+      g.fillStyle = '#e2e8f0'; g.fillRect(24, ty, W - 48, rowH);
+      g.fillStyle = '#0f172a'; g.font = 'bold 13px Inter, Arial, sans-serif';
+      head.forEach((h, i) => g.fillText(h, hx[i], ty + 18));
+      ty += rowH;
+      g.font = '14px Inter, Arial, sans-serif';
+      rows.forEach((row, ri) => {
+        if (ri % 2) { g.fillStyle = '#f8fafc'; g.fillRect(24, ty, W - 48, rowH); }
+        g.fillStyle = '#0f172a';
+        g.font = 'bold 14px Inter, Arial, sans-serif'; g.fillText(row.k, hx[0], ty + 18);
+        g.font = '14px Inter, Arial, sans-serif';
+        g.fillText(row.name + (row.note ? ' ' + row.note : ''), hx[1], ty + 18);
+        g.fillText(r(row.x) + (row.abs ? ' (absolut)' : ''), hx[2], ty + 18);
+        g.fillText(r(row.y) + (row.abs ? ' (absolut)' : ''), hx[3], ty + 18);
+        const e = row.e;
+        if (e) {
+          if (e.dist > 0.5) {
+            g.fillStyle = '#b45309'; g.fillText(`in der Luft, ${r(e.dist)} mm neben „${e.name}"`, hx[4], ty + 18);
+          } else {
+            g.fillText(e.name, hx[4], ty + 18);
+            [e.left, e.right, e.top, e.bottom].forEach((v, i) => g.fillText(r(v), hx[5 + i], ty + 18));
+          }
+        } else if (row.k === 'A' || row.k === 'B') { g.fillStyle = '#b45309'; g.fillText('kein passendes Bauteil gezeichnet', hx[4], ty + 18); }
+        ty += rowH;
+      });
+      ty += 28;
+      g.fillStyle = '#0f172a'; g.font = '15px Inter, Arial, sans-serif';
+      infoLines.forEach(l => { g.fillText(l, 30, ty); ty += 24; });
+      g.fillStyle = '#64748b'; g.font = '12px Inter, Arial, sans-serif';
+      g.fillText('Durchgezogen: Endlage 1 · Gestrichelt: Endlage 2. Abstände „von links/rechts/oben/unten" beziehen sich auf die Kanten des umgebenden Rechtecks des Bauteils (Lage bei 0°).', 30, H - 16);
+    }
+
+    function openSheet() {
+      runPhysics();
+      document.getElementById('sheetModal').style.display = 'flex';
+      drawSheet();
+    }
+    function closeSheet() { document.getElementById('sheetModal').style.display = 'none'; }
+    function saveSheetPNG() {
+      document.getElementById('sheetCanvas').toBlob(b => {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(b);
+        a.download = 'massblatt_gasdruckfeder.png';
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      });
+    }
+
+
+    // =========================================================================
+    // MEHRERE PROJEKTE (im Browser)
+    // =========================================================================
+    const INDEX_KEY = 'gdf_index_v1';
+    const projKey = id => `gdf_proj_${id}`;
+    let projIndex = null;
+
+    function newId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+
+    function loadProjIndex() {
+      if (projIndex) return projIndex;
+      try { projIndex = JSON.parse(localStorage.getItem(INDEX_KEY)); } catch (e) { projIndex = null; }
+      if (!projIndex || !Array.isArray(projIndex.list) || !projIndex.list.length) {
+        const id = newId();
+        projIndex = { cur: id, list: [{ id, name: 'Projekt 1', ts: Date.now() }] };
+        try {
+          const legacy = localStorage.getItem(STORAGE_KEY); // Stand vor den Mehrfachprojekten übernehmen
+          if (legacy) localStorage.setItem(projKey(id), legacy);
+        } catch (e) {}
+        saveProjIndex();
+      }
+      if (!projIndex.list.some(p => p.id === projIndex.cur)) projIndex.cur = projIndex.list[0].id;
+      return projIndex;
+    }
+    function saveProjIndex() { try { localStorage.setItem(INDEX_KEY, JSON.stringify(projIndex)); } catch (e) {} }
+    function readProj(id) { try { return JSON.parse(localStorage.getItem(projKey(id))); } catch (e) { return null; } }
+    function curProj() { const ix = loadProjIndex(); return ix.list.find(p => p.id === ix.cur); }
+
+    function saveCurrentProject() {
+      const ix = loadProjIndex();
+      try { localStorage.setItem(projKey(ix.cur), JSON.stringify(getSerializableProject())); } catch (e) {}
+      const p = curProj();
+      if (p) { p.ts = Date.now(); saveProjIndex(); }
+    }
+
+    function blankProject() {
+      return {
+        version: 6, parts: [], nextId: 1,
+        spring: { ax: -50, ay: -150, bx: 250, by: 0, hx: 800, hy: 0, ox: 0, oy: 0, temp: 20, tMin: -20, tMax: 35, airA: true, airB: true, mountTol: 30, collCheck: true, hingeR: 50, stroke: null, friction: 30, count: 2, f1: 300, progression: 1.25, startAngle: 0, endAngle: 90, targetLength: null },
+        targets: { target1Kg: 3.0, target1Dir: -1, target2Kg: 4.0, target2Dir: 1 },
+        loads: { windKmh: 0, windDir: 1, extraKg: 0, ageLossPct: 0 },
+        searchMode: 'fixB', respectNoMount: true
+      };
+    }
+
+    function updateProjName() {
+      const p = curProj();
+      document.getElementById('projName').textContent = p ? p.name : 'Projekt';
+    }
+
+    function resetHistory() {
+      clearTimeout(hist.timer); hist.timer = null; hist.list = []; hist.pos = -1;
+      commitHistory();
+    }
+
+    function switchProject(id, data) {
+      const ix = loadProjIndex();
+      saveCurrentProject();
+      ix.cur = id; saveProjIndex();
+      state.angle = 0;
+      applyLoadedProject(data || readProj(id) || blankProject());
+      resetView();
+      resetHistory();
+      updateProjName();
+      saveCurrentProject();
+    }
+
+    function openProjects() {
+      saveCurrentProject();
+      renderProjects();
+      document.getElementById('projModal').style.display = 'flex';
+    }
+    function closeProjects() { document.getElementById('projModal').style.display = 'none'; }
+
+    function renderProjects() {
+      const ix = loadProjIndex();
+      const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+      document.getElementById('projList').innerHTML = ix.list.slice().sort((a, b) => b.ts - a.ts).map(p => `
+        <div class="proj-row ${p.id === ix.cur ? 'cur' : ''}">
+          <button class="nm" onclick="openProject('${p.id}')">${esc(p.name)}<br><small>${new Date(p.ts).toLocaleString(UI_LOCALE())}</small></button>
+          <button class="icon-btn" title="Umbenennen" onclick="renameProject('${p.id}')">✏️</button>
+          <button class="icon-btn" title="Duplizieren" onclick="duplicateProject('${p.id}')">⧉</button>
+          <button class="icon-btn" title="Löschen" onclick="deleteProject('${p.id}')" ${ix.list.length < 2 ? 'disabled' : ''}>🗑️</button>
+        </div>`).join('');
+    }
+
+    function openProject(id) {
+      if (id !== loadProjIndex().cur) switchProject(id);
+      closeProjects();
+    }
+
+    function uniqueName(base) {
+      const ix = loadProjIndex();
+      let n = base, i = 2;
+      while (ix.list.some(p => p.name === n)) n = `${base} ${i++}`;
+      return n;
+    }
+
+    function newProject(fromExample) {
+      const ix = loadProjIndex();
+      saveCurrentProject();
+      const id = newId();
+      ix.list.push({ id, name: uniqueName(L('Projekt')), ts: Date.now() });
+      ix.cur = id; saveProjIndex();
+      state.angle = 0;
+      if (fromExample) resetToExample(); else { applyLoadedProject(blankProject()); resetView(); }
+      resetHistory(); updateProjName(); saveCurrentProject();
+      renderProjects();
+      showToast(L('Neues Projekt angelegt.'));
+    }
+
+    function renameProject(id) {
+      const ix = loadProjIndex();
+      const p = ix.list.find(q => q.id === id);
+      const n = prompt(L('Neuer Name für das Projekt:'), p.name);
+      if (n && n.trim()) { p.name = n.trim(); saveProjIndex(); updateProjName(); renderProjects(); }
+    }
+
+    function duplicateProject(id) {
+      const ix = loadProjIndex();
+      if (id === ix.cur) saveCurrentProject();
+      const src = ix.list.find(q => q.id === id);
+      const nid = newId();
+      try { localStorage.setItem(projKey(nid), localStorage.getItem(projKey(id))); } catch (e) {}
+      ix.list.push({ id: nid, name: uniqueName(src.name), ts: Date.now() });
+      saveProjIndex(); renderProjects();
+    }
+
+    function deleteProject(id) {
+      const ix = loadProjIndex();
+      if (ix.list.length < 2) return;
+      const p = ix.list.find(q => q.id === id);
+      if (!confirm(`${L('Projekt löschen:')} „${p.name}“?`)) return;
+      ix.list = ix.list.filter(q => q.id !== id);
+      try { localStorage.removeItem(projKey(id)); } catch (e) {}
+      if (ix.cur === id) {
+        ix.cur = ix.list[0].id; saveProjIndex();
+        state.angle = 0;
+        applyLoadedProject(readProj(ix.cur) || blankProject());
+        resetView(); resetHistory(); updateProjName();
+      } else saveProjIndex();
+      renderProjects();
     }
 
     // =========================================================================
@@ -4560,18 +5243,996 @@
 
       let loaded = false;
       try {
-        const saved = localStorage.getItem(STORAGE_KEY);
+        const ix = loadProjIndex();
+        const saved = readProj(ix.cur);
         if (saved) {
-          applyLoadedProject(JSON.parse(saved));
+          applyLoadedProject(saved);
           resetView();
           loaded = true;
         }
       } catch (e) {}
+      updateProjName();
 
       if (!loaded) resetToExample();
       commitHistory();
       requestAnimationFrame(animateLoop);
     };
   </script>
+
+<script>
+// =========================================================================
+// ÜBERSETZUNG DE / EN
+// =========================================================================
+/*DICT_START*/
+const EN_EXACT = {
+"Gasdruckfeder-Rechner & Animator": "Gas spring calculator & animator",
+"Autosave aktiv": "Autosave on",
+"Änderungen werden automatisch im Browser gespeichert": "Changes are saved automatically in your browser",
+"Projekte verwalten": "Manage projects",
+"Projekt": "Project",
+"📁 Projekte": "📁 Projects",
+"Rückgängig (Strg+Z)": "Undo (Ctrl+Z)",
+"Vorwärts (Strg+Y)": "Redo (Ctrl+Y)",
+"Speichern": "Save",
+"Laden": "Load",
+"Beispiel": "Example",
+"Maßblatt": "Dimension sheet",
+"⚙️ Feder": "⚙️ Spring",
+"🧱 Teile": "🧱 Parts",
+"📋 Ergebnis": "📋 Results",
+"Klappe": "Flap",
+"Fixteil": "Fixed part",
+"🚫 No-Mount": "🚫 No-mount",
+"Fix": "Fixed",
+"Rechteck": "Rectangle",
+"Hohlprofil": "Hollow profile",
+"Kreis": "Circle",
+"Dreieck": "Triangle",
+"Polygon": "Polygon",
+"⬠ Polygon zeichnen": "⬠ Draw polygon",
+"Duplizieren": "Duplicate",
+"Löschen": "Delete",
+"Umbenennen": "Rename",
+"Ausblenden": "Hide",
+"Einblenden": "Show",
+"Wähle ein Bauteil im Canvas oder in der Liste aus.": "Select a part in the canvas or in the list.",
+"Bauteil": "Part",
+"Rolle / Typ": "Role / type",
+"Sperrzone gilt für:": "Keep-out zone applies to:",
+"Punkt A (Rahmen-Anlenkpunkt)": "Point A (frame mounting point)",
+"Punkt B (Klappen-Anlenkpunkt)": "Point B (flap mounting point)",
+"Feder / Stange (gesamter Weg)": "Spring / rod (entire travel)",
+"Mit Klappe mitbewegen (z. B. Schloss)": "Moves with the flap (e.g. lock)",
+"Sicherheitsabstand (mm)": "Safety margin (mm)",
+"Bei Kollisionsprüfung berücksichtigen": "Include in collision check",
+"Name": "Name",
+"Farbe": "Colour",
+"Tiefe / Breite Z (mm)": "Depth / width Z (mm)",
+"Position X (mm)": "Position X (mm)",
+"Position Y (mm)": "Position Y (mm)",
+"Breite / Ø (mm)": "Width / Ø (mm)",
+"Höhe (mm)": "Height (mm)",
+"Drehung (°)": "Rotation (°)",
+"Querschnitt": "Cross-section",
+"Masse": "Mass",
+"Wandstärke (mm)": "Wall thickness (mm)",
+"Werkstoff / Verbund": "Material / composite",
+"Dichte (kg/m³)": "Density (kg/m³)",
+"Gesamtdicke:": "Total thickness:",
+"· Flächengewicht:": "· Areal weight:",
+"· Eff. Dichte:": "· Eff. density:",
+"Aluminium": "Aluminium",
+"Kupfer": "Copper",
+"Fichte / Tanne": "Spruce / fir",
+"Multiplex / Birke": "Plywood / birch",
+"OSB-Platte": "OSB board",
+"MDF-Platte": "MDF board",
+"Acrylglas (PMMA)": "Acrylic glass (PMMA)",
+"Polycarbonat (PC)": "Polycarbonate (PC)",
+"PVC hart": "Rigid PVC",
+"Glas (ESG)": "Glass (toughened)",
+"Styropor (EPS)": "Polystyrene (EPS)",
+"XPS-Hartschaum": "XPS rigid foam",
+"PU-Schaum": "PU foam",
+"Alu-Verbundplatte (Dibond)": "Aluminium composite panel (Dibond)",
+"✏️ Benutzerdefinierte Dichte": "✏️ Custom density",
+"Rahmen / Zarge (Fix)": "Frame / jamb (fixed)",
+"Alu-Verstärkung": "Aluminium reinforcement",
+"Antrieb / Kabelkanal": "Drive / cable duct",
+"Block": "Block",
+"Antrieb / Kabelkanal (Sperrzone)": "Drive / cable duct (keep-out zone)",
+"🚫 A · B · Stange": "🚫 A · B · rod",
+"🚫 inaktiv": "🚫 inactive",
+"🗺️ Heatmap (A suchen)": "🗺️ Heatmap (find A)",
+"🗺️ Heatmap (B suchen)": "🗺️ Heatmap (find B)",
+"Zeigt gute und blockierte Montagebereiche für den gesuchten Punkt": "Shows good and blocked mounting areas for the point being searched",
+"Vergrößern": "Zoom in",
+"Verkleinern": "Zoom out",
+"Ansicht zentrieren": "Centre view",
+"🎯 Zentrieren": "🎯 Centre",
+"📏 Maße": "📏 Dimensions",
+"Maße direkt eintippen (oder einfach Zahlen tippen)": "Type dimensions directly (or just start typing numbers)",
+"⬠ Polygon-Modus: Klicke Punkte • Doppelklick / Enter / grüner Punkt zum Schließen": "⬠ Polygon mode: click points • double-click / Enter / green point to close",
+"Fertig": "Done",
+"Abbrechen": "Cancel",
+"▶ Play": "▶ Play",
+"⏸ Pause": "⏸ Pause",
+"Tempo": "Speed",
+"■ Sehr gut": "■ Very good",
+"■ Kompromiss": "■ Compromise",
+"■ Blockiert / unmöglich": "■ Blocked / impossible",
+"Heatmap Punkt A (Klick setzt A):": "Heatmap for point A (click sets A):",
+"Heatmap Punkt A am Rahmen (Klick setzt A):": "Heatmap for point A on the frame (click sets A):",
+"Heatmap Punkt B an Klappe (Klick setzt B):": "Heatmap for point B on the flap (click sets B):",
+"⏳ rechnet …": "⏳ calculating …",
+"⏳ Suche passende Federn …": "⏳ Searching suitable springs …",
+"Gasdruckfeder & Schwenkbereich": "Gas spring & swing range",
+"Anzahl Federn": "Number of springs",
+"Progression (k-Faktor)": "Progression (k factor)",
+"Drehpunkt O — X (mm)": "Pivot O — X (mm)",
+"Drehpunkt O — Y (mm)": "Pivot O — Y (mm)",
+"Kältester Tag (°C)": "Coldest day (°C)",
+"Heißester Tag (°C)": "Hottest day (°C)",
+"Gekaufte Feder: Hub (mm)": "Purchased spring: stroke (mm)",
+"Reibung je Feder (N, angenommen)": "Friction per spring (N, assumed)",
+"Gekaufte Feder: Länge ausgefahren (mm) — leer = frei": "Purchased spring: extended length (mm) — empty = free",
+"frei": "free",
+"frei (automatisch)": "free (automatic)",
+"✕ Frei": "✕ Free",
+"Dämpferlänge wieder freigeben": "Release damper length again",
+"Endlagen-Andruckkräfte (Griff H)": "End-position pressing forces (handle H)",
+") Kraft (kg)": ") force (kg)",
+"Drückt AUF (+)": "Pushes OPEN (+)",
+"Drückt ZU (−)": "Pushes CLOSED (−)",
+"Punkt A darf in der Luft liegen": "Point A may float in the air",
+"Punkt B darf in der Luft liegen": "Point B may float in the air",
+"Max. Abstand zum Bauteil (Konsole, mm)": "Max. distance to part (bracket, mm)",
+"💥 Kollision mit Fixteilen prüfen": "💥 Check collision with fixed parts",
+"Scharnierbereich um O ignorieren (Radius mm)": "Ignore hinge area around O (radius mm)",
+"🚫 Sperrzonen (No-Mount) respektieren": "🚫 Respect keep-out zones (no-mount)",
+"Suchmodus (Fixpunkt wählen)": "Search mode (choose fixed point)",
+"🔒 A fix → B": "🔒 A fixed → B",
+"🔒 B fix → A": "🔒 B fixed → A",
+"🧠 A & B frei": "🧠 A & B free",
+"🌬️ Lastfälle & Sicherheit": "🌬️ Load cases & safety",
+"Wind (km/h)": "Wind (km/h)",
+"Wind drückt": "Wind pushes",
+"Richtung AUF (+)": "Direction OPEN (+)",
+"Richtung ZU (−)": "Direction CLOSED (−)",
+"Zusatzlast auf Klappe (kg)": "Extra load on flap (kg)",
+"Federkraftverlust Alter (%)": "Spring force loss with age (%)",
+"🛒 Was soll ich kaufen?": "🛒 What should I buy?",
+"Passende Feder finden": "Find matching spring",
+"Oder ein Angebot prüfen (Text von Amazon einfügen)": "Or check a listing (paste the text from Amazon)",
+"Gasdruckfeder 300 mm 400 N, 110 mm Hub": "Gas spring 300 mm 400 N, 110 mm stroke",
+"Angebot prüfen": "Check listing",
+"(Hub nur geschätzt, bitte im Angebot prüfen!)": "(stroke only estimated, please check the listing!)",
+"Du hast inzwischen etwas geändert, bitte neu suchen.": "You have changed something in the meantime, please search again.",
+"Keine gängige Größe passt auf die jetzigen Punkte A und B.": "No standard size fits the current points A and B.",
+"Keine gängige Größe passt auf die jetzigen Punkte A und B. Mit versetztem Punkt geht es:": "No standard size fits the current points A and B. It works with a moved point:",
+"Diese Feder passt nicht auf die jetzigen Punkte A und B.": "This spring does not fit the current points A and B.",
+"Diese Feder passt nicht auf die jetzigen Punkte A und B. Mit versetztem Punkt geht es:": "This spring does not fit the current points A and B. It works with a moved point:",
+"Auch mit versetztem Punkt nichts gefunden. Anderen Fixpunkt, die Federanzahl oder die Sperrzonen prüfen.": "Nothing found even with a moved point. Check another fixed point, the number of springs or the keep-out zones.",
+"trifft die Wunschkräfte": "hits the target forces",
+"nahe dran": "close",
+"weicht deutlich ab": "deviates clearly",
+"Punkt A versetzen auf": "Move point A to",
+"Punkt B versetzen auf": "Move point B to",
+"A und B bleiben, wo sie sind": "A and B stay where they are",
+"✓ Übernehmen": "✓ Apply",
+"📋 Text kopieren": "📋 Copy text",
+"🛒 Amazon": "🛒 Amazon",
+"Länge (mm) und Kraft (N oder kg) nicht erkannt.": "Length (mm) and force (N or kg) not detected.",
+"Live-Auswertung": "Live evaluation",
+"Klappenmasse": "Flap mass",
+"Aktuelle Kraft an H": "Current force at H",
+"Federlänge min / max": "Spring length min / max",
+"Übertotpunkt (Kippwinkel)": "Over-centre point (tipping angle)",
+"Keiner": "None",
+"⚠️ Punkt A liegt in der Luft (kein Fixteil in der Nähe).": "⚠️ Point A floats in the air (no fixed part nearby).",
+"⚠️ Punkt B liegt in der Luft (kein Klappenteil in der Nähe).": "⚠️ Point B floats in the air (no flap part nearby).",
+"✓ Geometrie, Hub und Sperrzonen sind plausibel.": "✓ Geometry, stroke and keep-out zones are plausible.",
+"🔨 Endlagen-Dämpfung (Aufprall)": "🔨 End-position damping (impact)",
+"sanft": "gentle",
+"spürbar": "noticeable",
+"hart": "hard",
+"sehr hart": "very hard",
+"Empfehlung: Gummipuffer oder Endanschlag mit Dämpfung vorsehen, Gasfeder mit Endlagendämpfung (hydraulisch) wählen oder die Andruckkraft verringern.": "Recommendation: fit a rubber buffer or an end stop with damping, choose a gas spring with end-position damping (hydraulic) or reduce the pressing force.",
+"Ein Gummipuffer am Anschlag reicht in der Regel. Schätzung ohne Reibung, also eine Obergrenze.": "A rubber buffer at the stop is usually enough. Estimate without friction, so an upper limit.",
+"Die Klappe läuft sanft in die Endlagen. Schätzung ohne Reibung, also eine Obergrenze.": "The flap runs gently into the end positions. Estimate without friction, so an upper limit.",
+"Handkraft-Verlauf am Griff H (kg)": "Handle force curve at handle H (kg)",
+"Soll-Endlagen": "Target end positions",
+"Kollision": "Collision",
+"kalt (gestrichelt)": "cold (dashed)",
+"warm (gestrichelt)": "warm (dashed)",
+"Lastfall (Strich-Punkt)": "Load case (dash-dot)",
+"💡 Montage-Vorschläge & Empfehlungen": "💡 Mounting suggestions & recommendations",
+"Aktualisieren": "Refresh",
+"Perfekt": "Perfect",
+"Sehr guter Kompromiss": "Very good compromise",
+"Beste Annäherung": "Best approximation",
+"· L": "· L",
+"Keine kollisionsfreie Standard-Position gefunden. Siehe Konstruktions-Tipps unten oder aktiviere die": "No collision-free standard position found. See the design tips below or enable the",
+"Montage-Heatmap": "mounting heatmap",
+"Versetze Punkt A über eine seitliche Montagekonsole/Distanzbuchse in Z-Richtung, oder nutze den Optimierer für eine andere Geometrie.": "Move point A sideways in Z direction using a mounting bracket/spacer, or use the optimiser for a different geometry.",
+"Verschiebe Punkt B weiter vom Hindernis weg oder deaktiviere \"Punkt B\" in der Sperrzone, falls in Z-Tiefe Platz ist.": "Move point B further away from the obstacle or disable \"Point B\" in the keep-out zone if there is room in Z depth.",
+"Montiere die Gasdruckfeder seitlich versetzt (Winkelkonsole) oder aktiviere die": "Mount the gas spring offset to the side (angle bracket) or enable the",
+"🗺️ Montage-Heatmap": "🗺️ mounting heatmap",
+"Kein Übertotpunkt erreicht:": "Over-centre point not reached:",
+"Für beidseitiges Andrücken muss die Feder über den Drehpunkt O kippen.": "For pressing in both directions the spring has to pass over the pivot O.",
+"Die Wirkungslinie kreuzt den Drehpunkt O aktuell nicht.": "The line of action does not currently cross the pivot O.",
+"Nutze den Optimierer, um automatisch eine Übertotpunkt-Geometrie zu finden.": "Use the optimiser to find an over-centre geometry automatically.",
+"Punkt A ist aktuell fixiert — wechsle ggf. auf": "Point A is currently fixed — if needed switch to",
+"oder": "or",
+"um einen Übertotpunkt zu erreichen.": "to reach an over-centre point.",
+"Hub-Verhältnis ungünstig:": "Stroke ratio unfavourable:",
+"Mit": "With",
+"2 parallelen Federn": "2 parallel springs",
+"halbiert sich die Kraft pro Dämpfer (kleinere Baugröße, geringere Rahmenbelastung).": "the force per damper is halved (smaller size, lower load on the frame).",
+"Gute Auslegung!": "Good design!",
+"Geometrie, Hub und Sperrzonen passen zusammen. Prüfe die Bestelldaten im Datenblatt unten.": "Geometry, stroke and keep-out zones fit together. Check the order data in the data sheet below.",
+"📋 Gasdruckfeder-Spezifikation": "📋 Gas spring specification",
+"📋 Kopieren": "📋 Copy",
+"Anzahl Gasdruckfedern": "Number of gas springs",
+"Gesamtlänge L_max (Mitte–Mitte)": "Total length L_max (centre–centre)",
+"Eingefahrene Länge L_min": "Retracted length L_min",
+"Benötigter Hub / Norm-Hub": "Required stroke / standard stroke",
+"Empfohlene Baugröße (Stange/Zyl.)": "Recommended size (rod/cyl.)",
+"Drehpunkt O (X / Y)": "Pivot O (X / Y)",
+"Rahmenpunkt A (X / Y)": "Frame point A (X / Y)",
+"Klappenpunkt B (X / Y)": "Flap point B (X / Y)",
+"Schwenkbereich / Kippwinkel": "Swing range / tipping angle",
+"Für eine genaue Kaufzeile oben bei": "For an exact purchase line, look under",
+"suchen.": "above.",
+"Kaufen:": "Buy:",
+"Nicht kaufen:": "Do not buy:",
+"=== GASDRUCKFEDER-SPEZIFIKATION ===": "=== GAS SPRING SPECIFICATION ===",
+"kein Übertotpunkt": "no over-centre point",
+"drückt AUF": "pushes OPEN",
+"drückt ZU": "pushes CLOSED",
+"(AUF)": "(OPEN)",
+"(ZU)": "(CLOSED)",
+"🔄 Beispielprojekt geladen.": "🔄 Example project loaded.",
+"📋 In die Zwischenablage kopiert!": "📋 Copied to clipboard!",
+"Kopieren fehlgeschlagen.": "Copying failed.",
+"💾 Projekt als JSON gespeichert.": "💾 Project saved as JSON.",
+"📂 Projekt erfolgreich geladen!": "📂 Project loaded successfully!",
+"Fehler beim Laden der JSON-Datei.": "Error loading the JSON file.",
+"💡 Montage-Vorschläge aktualisiert.": "💡 Mounting suggestions updated.",
+"🗺️ Heatmap für Punkt A aktiv — klicke in eine grüne/gelbe Zone am Rahmen.": "🗺️ Heatmap for point A active — click into a green/yellow zone on the frame.",
+"🗺️ Heatmap für Punkt B aktiv — klicke in eine grüne/gelbe Zone auf der Klappe.": "🗺️ Heatmap for point B active — click into a green/yellow zone on the flap.",
+"Bitte zuerst mindestens ein Klappenteil anlegen.": "Please create at least one flap part first.",
+"Kein Fixteil vorhanden: „A darf in der Luft liegen“ aktivieren.": "No fixed part present: enable “Point A may float in the air”.",
+"Keine passende Position gefunden. Luft-Option, Kollision oder Sperrzonen prüfen.": "No suitable position found. Check the air option, collision or keep-out zones.",
+"Dämpferlänge ist wieder frei wählbar.": "Damper length can be chosen freely again.",
+"Feder übernommen.": "Spring applied.",
+"Variante übernommen": "Variant applied",
+"Neues Projekt angelegt.": "New project created.",
+"Neuer Name für das Projekt:": "New name for the project:",
+"Projekt löschen:": "Delete project:",
+"Wähle zuerst ein Bauteil aus oder starte das Polygon-Werkzeug.": "First select a part or start the polygon tool.",
+"Eingabe nicht verstanden.": "Input not understood.",
+"Erst einen Startpunkt klicken oder „x,y“ eingeben.": "First click a start point or enter “x,y”.",
+"Ein Polygon hat keine Breite/Höhe. Ändere die Eckpunkte per Maus.": "A polygon has no width/height. Change the corner points with the mouse.",
+"Maße übernommen": "Dimensions applied",
+"Neues Projekt (leer)": "New project (empty)",
+"＋ Neues Projekt (leer)": "＋ New project (empty)",
+"＋ Neu aus Beispiel": "＋ New from example",
+"Projekte liegen im Browser dieses Geräts. Mit 💾 Speichern erstellst du zusätzlich eine Datei zum Sichern oder Weitergeben.": "Projects are stored in the browser on this device. Use 💾 Save to additionally create a file for backup or sharing.",
+"✕ Schließen": "✕ Close",
+"📐 Montage-Maßblatt": "📐 Mounting dimension sheet",
+"Montage-Maßblatt": "Mounting dimension sheet",
+"Montage-Maßblatt Gasdruckfeder": "Mounting dimension sheet – gas spring",
+"🖼️ PNG speichern": "🖼️ Save PNG",
+"🖨️ Drucken / PDF": "🖨️ Print / PDF",
+"Bohr- und Montagepunkte": "Drilling and mounting points",
+"Pkt": "Pt",
+"Bedeutung": "Meaning",
+"X (mm)": "X (mm)",
+"Y (mm)": "Y (mm)",
+"Bauteil, auf dem der Punkt sitzt": "Part the point sits on",
+"von links": "from left",
+"von rechts": "from right",
+"von oben": "from top",
+"von unten": "from bottom",
+"Drehpunkt": "Pivot",
+"Feder am Rahmen": "Spring at frame",
+"Feder an der Klappe": "Spring at flap",
+"Griff": "Handle",
+"kein passendes Bauteil gezeichnet": "no suitable part drawn",
+", um einen Übertotpunkt zu erreichen.": ", to reach an over-centre point."
+};
+const EN_PATS = [
+[
+"Lastfälle\\ ändern\\ die\\ Optimierung\\ nicht\\.\\ Sie\\ erscheinen\\ als\\ weiße\\ Strichlinie\\ im\\ Diagramm\\ und\\ werden\\ an\\ beiden\\ Endlagen\\ geprüft\\.\\ Zusatzlast\\ \\(z\\.\\ B\\.\\ Schnee\\)\\ wirkt\\ im\\ Schwerpunkt,\\ Wind\\ senkrecht\\ auf\\ die\\ Klappenfläche\\ \\(Worst\\ Case,\\ Beiwert\\ (-?\\d+(?:[.,]\\d+)?)\\)\\.",
+"Load cases do not change the optimisation. They appear as a white dash-dot line in the chart and are checked at both end positions. Extra load (e.g. snow) acts at the centre of gravity, wind acts perpendicular to the flap surface (worst case, coefficient {1})."
+],
+[
+"Durchgezogen:\\ Endlage\\ (-?\\d+(?:[.,]\\d+)?)\\ ·\\ Gestrichelt:\\ Endlage\\ (-?\\d+(?:[.,]\\d+)?)\\.\\ Abstände\\ „von\\ links/rechts/oben/unten\"\\ beziehen\\ sich\\ auf\\ die\\ Kanten\\ des\\ umgebenden\\ Rechtecks\\ des\\ Bauteils\\ \\(Lage\\ bei\\ (-?\\d+(?:[.,]\\d+)?)°\\)\\.",
+"Solid: end position {1} · Dashed: end position {2}. Distances “from left/right/top/bottom” refer to the edges of the part's bounding rectangle (position at {3}°)."
+],
+[
+"Feder:\\ (-?\\d+(?:[.,]\\d+)?)×\\ ·\\ Länge\\ eingefahren\\ /\\ ausgefahren:\\ (-?\\d+(?:[.,]\\d+)?)\\ /\\ (-?\\d+(?:[.,]\\d+)?)\\ mm\\ \\(Mitte–Mitte\\)\\ ·\\ Hub\\ ≥\\ (-?\\d+(?:[.,]\\d+)?)\\ mm\\ ·\\ F(-?\\d+(?:[.,]\\d+)?)\\ (-?\\d+(?:[.,]\\d+)?)\\ N\\ je\\ Feder\\ \\(bei\\ (-?\\d+(?:[.,]\\d+)?)\\ °C\\)",
+"Spring: {1}× · length retracted / extended: {2} / {3} mm (centre–centre) · stroke ≥ {4} mm · F{5} {6} N per spring (at {7} °C)"
+],
+[
+"Aktuell\\ sind\\ (-?\\d+(?:[.,]\\d+)?)\\ mm\\ nötig\\.\\ Setze\\ A\\ und\\ B\\ näher\\ an\\ den\\ Drehpunkt\\ O\\ oder\\ gib\\ die\\ Länge\\ wieder\\ frei\\.",
+"Currently {1} mm are needed. Move A and B closer to the pivot O or release the length again."
+],
+[
+"Strecke\\ tippen:\\ (-?\\d+(?:[.,]\\d+)?)\\ \\(Mausrichtung\\)\\ ·\\ (-?\\d+(?:[.,]\\d+)?)<(-?\\d+(?:[.,]\\d+)?)\\ \\(Winkel\\)\\ ·\\ (-?\\d+(?:[.,]\\d+)?),(-?\\d+(?:[.,]\\d+)?)\\ \\(Punkt\\)\\ ·\\ Enter\\ =\\ setzen,\\ leer\\ =\\ fertig",
+"Type a length: {1} (mouse direction) · {2}<{3} (angle) · {4},{5} (point) · Enter = set, empty = done"
+],
+[
+"🌬️\\ Lastfall:\\ Klappe\\ bleibt\\ in\\ Endlage\\ (-?\\d+(?:[.,]\\d+)?)\\ nicht\\ in\\ Position\\ \\(Kraft\\ (.+?)\\ kg,\\ soll\\ AUF\\)\\.",
+"🌬️ Load case: flap does not stay in position at end position {1} (force {2} kg, should be OPEN)."
+],
+[
+"🌬️\\ Lastfall:\\ Klappe\\ bleibt\\ in\\ Endlage\\ (-?\\d+(?:[.,]\\d+)?)\\ nicht\\ in\\ Position\\ \\(Kraft\\ (.+?)\\ kg,\\ soll\\ ZU\\)\\.",
+"🌬️ Load case: flap does not stay in position at end position {1} (force {2} kg, should be CLOSED)."
+],
+[
+"Ein\\ (-?\\d+(?:[.,]\\d+)?)\\ mm\\ Dämpfer\\ lässt\\ sich\\ minimal\\ auf\\ ca\\.\\ (-?\\d+(?:[.,]\\d+)?)\\ mm\\ zusammendrücken\\ \\(aktuell\\ (-?\\d+(?:[.,]\\d+)?)\\ mm\\)\\.",
+"A {1} mm damper can be compressed to about {2} mm at minimum (currently {3} mm)."
+],
+[
+"Gasdruckfeder\\ (-?\\d+(?:[.,]\\d+)?)\\ mm\\ (-?\\d+(?:[.,]\\d+)?)\\ N\\ /\\ (-?\\d+(?:[.,]\\d+)?)\\ kg,\\ Hub\\ (-?\\d+(?:[.,]\\d+)?)\\ mm,\\ (-?\\d+(?:[.,]\\d+)?)\\ mm\\ komprimiert,\\ mit\\ Halterung,\\ (-?\\d+(?:[.,]\\d+)?)\\ Stk",
+"Gas spring {1} mm {2} N / {3} kg, stroke {4} mm, {5} mm compressed, with mounting brackets, {6} pcs"
+],
+[
+"\\((-?\\d+(?:[.,]\\d+)?)\\ mm\\)\\ muss\\ mindestens\\ \\~(-?\\d+(?:[.,]\\d+)?)\\ mm\\ betragen\\.\\ Wähle\\ größeren\\ Abstand\\ zum\\ Drehpunkt\\ O\\.",
+"({1} mm) must be at least ~{2} mm. Choose a larger distance from the pivot O."
+],
+[
+"Alle\\ Maße\\ in\\ mm,\\ bezogen\\ auf\\ den\\ Drehpunkt\\ O\\ \\(X\\ nach\\ rechts,\\ Y\\ nach\\ oben\\)\\ ·\\ (.+?)",
+"All dimensions in mm, relative to pivot O (X to the right, Y up) · {1}"
+],
+[
+"🔨\\ Endlage\\ (-?\\d+(?:[.,]\\d+)?):\\ harter\\ Aufprall\\ \\(≈\\ (-?\\d+(?:[.,]\\d+)?)\\ m/s\\)\\.\\ Endanschlag\\ oder\\ Dämpfung\\ einplanen\\.",
+"🔨 End position {1}: hard impact (≈ {2} m/s). Plan an end stop or damping."
+],
+[
+"Maße\\ tippen:\\ (-?\\d+(?:[.,]\\d+)?)x(-?\\d+(?:[.,]\\d+)?)\\ \\(Breite×Höhe\\)\\ ·\\ x(-?\\d+(?:[.,]\\d+)?)\\ ·\\ @(-?\\d+(?:[.,]\\d+)?),(-?\\d+(?:[.,]\\d+)?)\\ \\(Position\\)\\ ·\\ r(-?\\d+(?:[.,]\\d+)?)\\ \\(Drehung\\)\\ ·\\ Enter",
+"Type dimensions: {1}x{2} (width×height) · x{3} · @{4},{5} (position) · r{6} (rotation) · Enter"
+],
+[
+"⚠️\\ Feder\\ geht\\ auf\\ Anschlag:\\ (-?\\d+(?:[.,]\\d+)?)\\ mm\\ nötig,\\ sie\\ schafft\\ (-?\\d+(?:[.,]\\d+)?)\\ mm\\ \\((-?\\d+(?:[.,]\\d+)?)\\ mm\\ Reserve\\)\\.",
+"⚠️ Spring bottoms out: {1} mm needed, it manages {2} mm ({3} mm reserve)."
+],
+[
+"⚠️\\ (-?\\d+(?:[.,]\\d+)?)\\ mm\\ länger\\ als\\ nötig:\\ die\\ Klappe\\ braucht\\ einen\\ eigenen\\ Anschlag\\.",
+"⚠️ {1} mm longer than needed: the flap needs its own end stop."
+],
+[
+"Endlage\\ (-?\\d+(?:[.,]\\d+)?)\\ \\((-?\\d+(?:[.,]\\d+)?)°\\):\\ kein\\ Aufprall,\\ die\\ Feder\\ drückt\\ von\\ der\\ Endlage\\ weg\\.",
+"End position {1} ({2}°): no impact, the spring pushes away from the end position."
+],
+[
+"Die\\ eingetragene\\ Feder\\ \\((-?\\d+(?:[.,]\\d+)?)\\ mm,\\ Hub\\ (-?\\d+(?:[.,]\\d+)?)\\ mm\\)\\ passt\\ nicht\\ zu\\ A\\ und\\ B\\.",
+"The entered spring ({1} mm, stroke {2} mm) does not fit A and B."
+],
+[
+"⚠️\\ Benötigte\\ Länge\\ \\((-?\\d+(?:[.,]\\d+)?)\\ mm\\)\\ >\\ Dämpfer\\-Vorgabe\\ \\((-?\\d+(?:[.,]\\d+)?)\\ mm\\)!",
+"⚠️ Required length ({1} mm) > damper specification ({2} mm)!"
+],
+[
+"Empfohlene\\ Baugröße:\\ Stange/Zylinder\\ Ø\\ (.+?),\\ Gewinde\\ (.+?)",
+"Recommended size: rod/cylinder Ø {1}, thread {2}"
+],
+[
+"Mindestens\\ (-?\\d+(?:[.,]\\d+)?)\\ Punkte\\ für\\ ein\\ Polygon\\ erforderlich\\.",
+"At least {1} points are required for a polygon."
+],
+[
+"Windfläche\\ (-?\\d+(?:[.,]\\d+)?)\\ m²\\ ·\\ Winddruck\\ (-?\\d+(?:[.,]\\d+)?)\\ Pa\\ ·\\ Windkraft\\ (-?\\d+(?:[.,]\\d+)?)\\ N",
+"Wind area {1} m² · wind pressure {2} Pa · wind force {3} N"
+],
+[
+"🎯\\ Punkt\\ A\\ \\&\\ F(-?\\d+(?:[.,]\\d+)?)\\ optimiert:\\ A\\((-?\\d+(?:[.,]\\d+)?)/(-?\\d+(?:[.,]\\d+)?)\\),\\ B\\((-?\\d+(?:[.,]\\d+)?)/(-?\\d+(?:[.,]\\d+)?)\\),\\ (-?\\d+(?:[.,]\\d+)?)×\\ (-?\\d+(?:[.,]\\d+)?)\\ N",
+"🎯 Point A & F{1} optimised: A({2}/{3}), B({4}/{5}), {6}× {7} N"
+],
+[
+"🎯\\ Punkt\\ B\\ \\&\\ F(-?\\d+(?:[.,]\\d+)?)\\ optimiert:\\ A\\((-?\\d+(?:[.,]\\d+)?)/(-?\\d+(?:[.,]\\d+)?)\\),\\ B\\((-?\\d+(?:[.,]\\d+)?)/(-?\\d+(?:[.,]\\d+)?)\\),\\ (-?\\d+(?:[.,]\\d+)?)×\\ (-?\\d+(?:[.,]\\d+)?)\\ N",
+"🎯 Point B & F{1} optimised: A({2}/{3}), B({4}/{5}), {6}× {7} N"
+],
+[
+"⚠️\\ Hub\\-Verhältnis\\ kritisch\\ \\(L_min\\ (-?\\d+(?:[.,]\\d+)?)\\ mm\\ <\\ (-?\\d+(?:[.,]\\d+)?)\\ mm\\)\\.",
+"⚠️ Stroke ratio critical (L_min {1} mm < {2} mm)."
+],
+[
+"Gesamtlänge\\ L_max\\ \\(Mitte\\-Mitte\\):\\ (.+?)\\ mm\\ \\(Vorgabe\\)",
+"Total length L_max (centre-centre): {1} mm (specified)"
+],
+[
+"🧠\\ A,\\ B\\ \\&\\ F(-?\\d+(?:[.,]\\d+)?)\\ optimiert:\\ A\\((-?\\d+(?:[.,]\\d+)?)/(-?\\d+(?:[.,]\\d+)?)\\),\\ B\\((-?\\d+(?:[.,]\\d+)?)/(-?\\d+(?:[.,]\\d+)?)\\),\\ (-?\\d+(?:[.,]\\d+)?)×\\ (-?\\d+(?:[.,]\\d+)?)\\ N",
+"🧠 A, B & F{1} optimised: A({2}/{3}), B({4}/{5}), {6}× {7} N"
+],
+[
+"Klappenmasse:\\ (-?\\d+(?:[.,]\\d+)?)\\ kg\\ \\(Schwerpunkt\\ S:\\ (-?\\d+(?:[.,]\\d+)?)\\ /\\ (-?\\d+(?:[.,]\\d+)?)\\ mm\\)",
+"Flap mass: {1} kg (centre of gravity S: {2} / {3} mm)"
+],
+[
+"Klappenmasse\\ (-?\\d+(?:[.,]\\d+)?)\\ kg\\ ·\\ Schwenkbereich\\ (-?\\d+(?:[.,]\\d+)?)°\\ bis\\ (-?\\d+(?:[.,]\\d+)?)°",
+"Flap mass {1} kg · swing range {2}° to {3}°"
+],
+[
+"⚠️\\ Feder\\ zu\\ kurz:\\ (-?\\d+(?:[.,]\\d+)?)\\ mm\\ nötig,\\ sie\\ hat\\ (-?\\d+(?:[.,]\\d+)?)\\ mm\\.",
+"⚠️ Spring too short: {1} mm needed, it has {2} mm."
+],
+[
+"💥\\ Feder\\ kollidiert\\ mit\\ Fixteil\\ \"(.+?)\"\\ bei\\ (-?\\d+(?:[.,]\\d+)?)°!",
+"💥 Spring collides with fixed part \"{1}\" at {2}°!"
+],
+[
+"🚫\\ Feder/Stange\\ kollidiert\\ mit\\ \"(.+?)\"\\ bei\\ (-?\\d+(?:[.,]\\d+)?)°!",
+"🚫 Spring/rod collides with \"{1}\" at {2}°!"
+],
+[
+"⚠️\\ L_min\\ \\((-?\\d+(?:[.,]\\d+)?)\\ mm\\)\\ zu\\ kurz\\ für\\ (-?\\d+(?:[.,]\\d+)?)\\ mm\\ Dämpfer!",
+"⚠️ L_min ({1} mm) too short for {2} mm damper!"
+],
+[
+"(-?\\d+(?:[.,]\\d+)?)\\.\\ Alternative:\\ A\\ \\&\\ B\\ gemeinsam\\ optimiert",
+"{1}. Alternative: A & B optimised together"
+],
+[
+"(-?\\d+(?:[.,]\\d+)?)\\.\\ Mit\\ (-?\\d+(?:[.,]\\d+)?)×\\ parallelen\\ Federn\\ \\(halbe\\ Kraft\\)",
+"{1}. With {2}× parallel springs (half the force)"
+],
+[
+"Schwenkbereich:\\ (-?\\d+(?:[.,]\\d+)?)°\\ bis\\ (-?\\d+(?:[.,]\\d+)?)°\\ \\(Kippwinkel:\\ (.+?)\\)",
+"Swing range: {1}° to {2}° (tipping angle: {3})"
+],
+[
+"Temperatur\\ jetzt\\ \\(°C\\)\\ —\\ F(-?\\d+(?:[.,]\\d+)?)\\ gilt\\ bei\\ (-?\\d+(?:[.,]\\d+)?)\\ °C",
+"Temperature now (°C) — F{1} applies at {2} °C"
+],
+[
+"·\\ (-?\\d+(?:[.,]\\d+)?)\\ m/s\\ am\\ Klappenende\\ ·\\ (-?\\d+(?:[.,]\\d+)?)\\ J\\ ·\\ Anlauf\\ (-?\\d+(?:[.,]\\d+)?)°",
+"· {1} m/s at the flap tip · {2} J · run-up {3}°"
+],
+[
+"(-?\\d+(?:[.,]\\d+)?)\\.\\ Mit\\ (-?\\d+(?:[.,]\\d+)?)×\\ parallelen\\ Federn\\ \\(A\\ \\&\\ B\\ frei\\)",
+"{1}. With {2}× parallel springs (A & B free)"
+],
+[
+"Sperrzone\\ \"(.+?)\"\\ blockiert\\ Punkt\\ B\\ \\(ab\\ (-?\\d+(?:[.,]\\d+)?)°\\):",
+"Keep-out zone \"{1}\" blocks point B (from {2}°):"
+],
+[
+"(-?\\d+(?:[.,]\\d+)?)\\.\\ Kompakte\\ (-?\\d+(?:[.,]\\d+)?)\\-Feder\\-Lösung\\ \\(A\\ \\&\\ B\\ frei\\)",
+"{1}. Compact {2}-spring solution (A & B free)"
+],
+[
+"Vorgegebene\\ Länge\\ \\((-?\\d+(?:[.,]\\d+)?)\\ mm\\)\\ überschritten:",
+"Specified length ({1} mm) exceeded:"
+],
+[
+"Einfahrlänge\\ für\\ (-?\\d+(?:[.,]\\d+)?)\\ mm\\ Dämpfer\\ zu\\ knapp:",
+"Retracted length too short for {1} mm damper:"
+],
+[
+"Ausschubkraft\\ F(-?\\d+(?:[.,]\\d+)?)\\ \\(je\\ Feder\\):\\ (-?\\d+(?:[.,]\\d+)?)\\ N\\ \\((.+?)\\ kg\\)",
+"Extension force F{1} (per spring): {2} N ({3} kg)"
+],
+[
+"Montagepunkt\\ A\\ \\(Rahmen\\):\\ X=(-?\\d+(?:[.,]\\d+)?)\\ mm,\\ Y=(-?\\d+(?:[.,]\\d+)?)\\ mm",
+"Mounting point A (frame): X={1} mm, Y={2} mm"
+],
+[
+"Montagepunkt\\ B\\ \\(Klappe\\):\\ X=(-?\\d+(?:[.,]\\d+)?)\\ mm,\\ Y=(-?\\d+(?:[.,]\\d+)?)\\ mm",
+"Mounting point B (flap): X={1} mm, Y={2} mm"
+],
+[
+"Temperatur:\\ (-?\\d+(?:[.,]\\d+)?)\\ °C\\ \\(F(-?\\d+(?:[.,]\\d+)?)\\ Nennwert\\ bei\\ (-?\\d+(?:[.,]\\d+)?)\\ °C\\)",
+"Temperature: {1} °C (F{2} nominal value at {3} °C)"
+],
+[
+"Handkraft\\ E(-?\\d+(?:[.,]\\d+)?)\\ \\((-?\\d+(?:[.,]\\d+)?)°\\):\\ (.+?)\\ kg\\ \\|\\ E(-?\\d+(?:[.,]\\d+)?)\\ \\((-?\\d+(?:[.,]\\d+)?)°\\):\\ (.+?)\\ kg",
+"Handle force E{1} ({2}°): {3} kg | E{4} ({5}°): {6} kg"
+],
+[
+"Hub:\\ (-?\\d+(?:[.,]\\d+)?)\\ mm\\ \\(Empfohlener\\ Norm\\-Hub:\\ (-?\\d+(?:[.,]\\d+)?)\\ mm\\)",
+"Stroke: {1} mm (recommended standard stroke: {2} mm)"
+],
+[
+"Handkraft\\ bei\\ (-?\\d+(?:[.,]\\d+)?)°:\\ (.+?)\\ kg\\ ·\\ bei\\ (-?\\d+(?:[.,]\\d+)?)°:\\ (.+?)\\ kg",
+"Handle force at {1}°: {2} kg · at {3}°: {4} kg"
+],
+[
+"(-?\\d+(?:[.,]\\d+)?)\\.\\ B\\ mit\\ (-?\\d+(?:[.,]\\d+)?)×\\ parallelen\\ Federn\\ \\(A\\ fix\\)",
+"{1}. B with {2}× parallel springs (A fixed)"
+],
+[
+"(-?\\d+(?:[.,]\\d+)?)\\.\\ Falls\\ A\\ bleiben\\ soll\\ \\(B\\ optimiert\\)",
+"{1}. If A has to stay (B optimised)"
+],
+[
+"Gesamtlänge\\ L_max\\ \\(Mitte\\-Mitte\\):\\ (.+?)\\ mm",
+"Total length L_max (centre-centre): {1} mm"
+],
+[
+"🚫\\ Punkt\\ B\\ kollidiert\\ mit\\ \"(.+?)\"\\ bei\\ (-?\\d+(?:[.,]\\d+)?)°!",
+"🚫 Point B collides with \"{1}\" at {2}°!"
+],
+[
+"(-?\\d+(?:[.,]\\d+)?)\\.\\ Alternative:\\ A\\ \\&\\ B\\ frei\\ optimiert",
+"{1}. Alternative: A & B freely optimised"
+],
+[
+"(-?\\d+(?:[.,]\\d+)?)\\.\\ Beste\\ Position\\ für\\ A\\ \\(B\\ fixiert\\)",
+"{1}. Best position for A (B fixed)"
+],
+[
+"(-?\\d+(?:[.,]\\d+)?)\\.\\ Beste\\ Position\\ für\\ B\\ \\(A\\ fixiert\\)",
+"{1}. Best position for B (A fixed)"
+],
+[
+"Feder\\ an\\ der\\ Klappe\\ \\(Klappe\\ bei\\ (-?\\d+(?:[.,]\\d+)?)°\\)",
+"Spring at flap (flap at {1}°)"
+],
+[
+"Endkraft\\ F(-?\\d+(?:[.,]\\d+)?):\\ (-?\\d+(?:[.,]\\d+)?)\\ N\\ \\(Progression\\ k=(.+?)\\)",
+"Final force F{1}: {2} N (progression k={3})"
+],
+[
+"Detail:\\ Punkte\\ O,\\ A,\\ B\\ \\(Endlage\\ (-?\\d+(?:[.,]\\d+)?)\\)",
+"Detail: points O, A, B (end position {1})"
+],
+[
+"Torblatt\\-Sandwich\\ (-?\\d+(?:[.,]\\d+)?)mm\\ \\(Stahl/EPS\\)",
+"Gate-leaf sandwich {1}mm (steel/EPS)"
+],
+[
+"🚫\\ Punkt\\ A\\ liegt\\ in\\ Sperrzone\\ \"(.+?)\"!",
+"🚫 Point A lies in keep-out zone \"{1}\"!"
+],
+[
+"Federstange\\ streift\\ \"(.+?)\"\\ \\(bei\\ (-?\\d+(?:[.,]\\d+)?)°\\):",
+"Spring rod grazes \"{1}\" (at {2}°):"
+],
+[
+"Sperrzone\\ \"(.+?)\"\\ blockiert\\ Punkt\\ A:",
+"Keep-out zone \"{1}\" blocks point A:"
+],
+[
+"Gasdruckfeder\\ (-?\\d+(?:[.,]\\d+)?)\\ mm\\ (-?\\d+(?:[.,]\\d+)?)\\ N,\\ (-?\\d+(?:[.,]\\d+)?)\\ mm\\ Hub",
+"Gas spring {1} mm {2} N, {3} mm stroke"
+],
+[
+"(-?\\d+(?:[.,]\\d+)?)\\.\\ Formen\\ \\(Drag\\ \\&\\ Drop\\ /\\ Klick\\)",
+"{1}. Shapes (drag & drop / click)"
+],
+[
+"(-?\\d+(?:[.,]\\d+)?)\\-Schicht\\ Sandwich\\-Rechner\\ \\(mm\\)",
+"{1}-layer sandwich calculator (mm)"
+],
+[
+"(-?\\d+(?:[.,]\\d+)?)\\.\\ Kompakte\\ (-?\\d+(?:[.,]\\d+)?)\\-Feder\\-Alternative",
+"{1}. Compact {2}-spring alternative"
+],
+[
+"Handkraft\\ bei\\ (-?\\d+(?:[.,]\\d+)?)\\ °C:\\ E(-?\\d+(?:[.,]\\d+)?)\\ (.+?)\\ \\|\\ E(-?\\d+(?:[.,]\\d+)?)\\ (.+?)",
+"Handle force at {1} °C: E{2} {3} | E{4} {5}"
+],
+[
+"⚙️\\ Eigener\\ Verbund\\ \\((-?\\d+(?:[.,]\\d+)?)\\-Schicht\\)",
+"⚙️ Custom composite ({1}-layer)"
+],
+[
+"Eingefahrene\\ Länge\\ L_min:\\ (-?\\d+(?:[.,]\\d+)?)\\ mm",
+"Retracted length L_min: {1} mm"
+],
+[
+"🗺️\\ Aus\\ Heatmap\\ übernommen\\ \\((.+?)\\)",
+"🗺️ Taken from heatmap ({1})"
+],
+[
+"(-?\\d+(?:[.,]\\d+)?)°\\ \\.\\.\\ (-?\\d+(?:[.,]\\d+)?)°\\ \\(kein\\ Übertotpunkt\\)",
+"{1}° .. {2}° (no over-centre point)"
+],
+[
+"Griffpunkt\\ H:\\ X=(-?\\d+(?:[.,]\\d+)?)\\ mm,\\ Y=(-?\\d+(?:[.,]\\d+)?)\\ mm",
+"Handle point H: X={1} mm, Y={2} mm"
+],
+[
+"Erkannt:\\ (-?\\d+(?:[.,]\\d+)?)\\ mm,\\ Hub\\ (-?\\d+(?:[.,]\\d+)?)\\ mm,\\ (-?\\d+(?:[.,]\\d+)?)\\ N",
+"Detected: {1} mm, stroke {2} mm, {3} N"
+],
+[
+"Schwenkbereich\\ α(-?\\d+(?:[.,]\\d+)?)\\ \\.\\.\\ α(-?\\d+(?:[.,]\\d+)?)\\ \\(°\\)",
+"Swing range α{1} .. α{2} (°)"
+],
+[
+"Ausschubkraft\\ F(-?\\d+(?:[.,]\\d+)?)\\ \\(je\\ Feder\\)",
+"Extension force F{1} (per spring)"
+],
+[
+"Reibung\\ \\((-?\\d+(?:[.,]\\d+)?)\\ N\\ je\\ Feder\\)\\ an\\ H",
+"Friction ({1} N per spring) at H"
+],
+[
+"Drehpunkt\\ O:\\ X=(-?\\d+(?:[.,]\\d+)?)\\ mm,\\ Y=(-?\\d+(?:[.,]\\d+)?)\\ mm",
+"Pivot O: X={1} mm, Y={2} mm"
+],
+[
+"in\\ der\\ Luft,\\ (.+?)\\ mm\\ neben\\ „(.+?)\"",
+"floating, {1} mm next to “{2}”"
+],
+[
+"(-?\\d+(?:[.,]\\d+)?)\\.\\ Optimal:\\ A,\\ B\\ \\&\\ F(-?\\d+(?:[.,]\\d+)?)\\ frei",
+"{1}. Optimal: A, B & F{2} free"
+],
+[
+"Handkraft\\ E(-?\\d+(?:[.,]\\d+)?)\\ /\\ E(-?\\d+(?:[.,]\\d+)?)\\ bei\\ (-?\\d+(?:[.,]\\d+)?)\\ °C",
+"Handle force E{1} / E{2} at {3} °C"
+],
+[
+"Übersicht:\\ Endlage\\ (-?\\d+(?:[.,]\\d+)?)\\ und\\ (-?\\d+(?:[.,]\\d+)?)",
+"Overview: end positions {1} and {2}"
+],
+[
+"💥\\ \"(.+?)\"\\ stößt\\ an\\ \"(.+?)\"\\ ab\\ (-?\\d+(?:[.,]\\d+)?)°!",
+"💥 \"{1}\" hits \"{2}\" from {3}°!"
+],
+[
+"Endkraft\\ F(-?\\d+(?:[.,]\\d+)?)\\ \\(eingefahren\\)",
+"Final force F{1} (retracted)"
+],
+[
+"(-?\\d+(?:[.,]\\d+)?)\\.\\ B\\ mit\\ (-?\\d+(?:[.,]\\d+)?)\\ Feder\\ \\(A\\ fix\\)",
+"{1}. B with {2} spring (A fixed)"
+],
+[
+"🎯\\ Punkt\\ A\\ \\&\\ F(-?\\d+(?:[.,]\\d+)?)\\ optimiert",
+"🎯 Point A & F{1} optimised"
+],
+[
+"🎯\\ Punkt\\ B\\ \\&\\ F(-?\\d+(?:[.,]\\d+)?)\\ optimiert",
+"🎯 Point B & F{1} optimised"
+],
+[
+"(-?\\d+(?:[.,]\\d+)?)\\.\\ Rolle\\ für\\ neue\\ Teile",
+"{1}. Role for new parts"
+],
+[
+"Sperrzone\\ (-?\\d+(?:[.,]\\d+)?)\\ \\(Sperrzone\\)",
+"Keep-out zone {1} (keep-out zone)"
+],
+[
+"Torblatt\\ \\(Sandwich\\ (-?\\d+(?:[.,]\\d+)?)mm\\)",
+"Gate leaf (sandwich {1}mm)"
+],
+[
+"🎯\\ A\\ \\&\\ F(-?\\d+(?:[.,]\\d+)?)\\ finden\\ \\(B\\ fix\\)",
+"🎯 Find A & F{1} (B fixed)"
+],
+[
+"🎯\\ B\\ \\&\\ F(-?\\d+(?:[.,]\\d+)?)\\ finden\\ \\(A\\ fix\\)",
+"🎯 Find B & F{1} (A fixed)"
+],
+[
+"Erkannt:\\ (-?\\d+(?:[.,]\\d+)?)\\ mm,\\ Hub\\ (-?\\d+(?:[.,]\\d+)?)\\ mm",
+"Detected: {1} mm, stroke {2} mm"
+],
+[
+"Handkraft\\ Endlage\\ (-?\\d+(?:[.,]\\d+)?)\\ /\\ (-?\\d+(?:[.,]\\d+)?)",
+"Handle force end position {1} / {2}"
+],
+[
+"Hohe\\ Federkraft\\ \\((-?\\d+(?:[.,]\\d+)?)\\ N\\):",
+"High spring force ({1} N):"
+],
+[
+"Punkt\\ (.+?)\\ versetzen\\ auf",
+"Move point {1} to"
+],
+[
+"Ausschubkraft\\ F(-?\\d+(?:[.,]\\d+)?)\\ \\(N\\)",
+"Extension force F{1} (N)"
+],
+[
+"(-?\\d+(?:[.,]\\d+)?)\\ Federn\\ \\(parallel\\)",
+"{1} springs (parallel)"
+],
+[
+"Hub:\\ (-?\\d+(?:[.,]\\d+)?)\\ mm\\ \\(F(-?\\d+(?:[.,]\\d+)?):\\ (-?\\d+(?:[.,]\\d+)?)\\ N\\)",
+"Stroke: {1} mm (F{2}: {3} N)"
+],
+[
+"Richtung\\ Endlage\\ (-?\\d+(?:[.,]\\d+)?)",
+"Direction, end position {1}"
+],
+[
+"🧠\\ A,\\ B\\ \\&\\ F(-?\\d+(?:[.,]\\d+)?)\\ finden",
+"🧠 Find A, B & F{1}"
+],
+[
+"(-?\\d+(?:[.,]\\d+)?)\\ mm\\ \\(automatisch\\)",
+"{1} mm (automatic)"
+],
+[
+"Maße\\ übernommen:\\ (.+?)",
+"Dimensions applied: {1}"
+],
+[
+"X:\\ (-?\\d+(?:[.,]\\d+)?)\\ mm\\ \\|\\ Y:\\ (-?\\d+(?:[.,]\\d+)?)\\ mm",
+"X: {1} mm | Y: {2} mm"
+],
+[
+"Handkraft\\ bei\\ (-?\\d+(?:[.,]\\d+)?)°:",
+"Handle force at {1}°:"
+],
+[
+"(-?\\d+(?:[.,]\\d+)?)\\.\\ Eigenschaften",
+"{1}. Properties"
+],
+[
+"(-?\\d+(?:[.,]\\d+)?)\\ N\\ \\(drückt\\ AUF\\)",
+"{1} N (pushes OPEN)"
+],
+[
+"Ist\\-Kräfte:\\ E(-?\\d+(?:[.,]\\d+)?)\\ =",
+"Actual forces: E{1} ="
+],
+[
+"(-?\\d+(?:[.,]\\d+)?)\\ mm\\ →\\ Norm\\ (-?\\d+(?:[.,]\\d+)?)\\ mm",
+"{1} mm → standard {2} mm"
+],
+[
+"Edelstahl\\ \\(V(-?\\d+(?:[.,]\\d+)?)A\\)",
+"Stainless steel (V{1}A)"
+],
+[
+"(-?\\d+(?:[.,]\\d+)?)\\ N\\ \\(drückt\\ ZU\\)",
+"{1} N (pushes CLOSED)"
+],
+[
+"Endlage\\ (-?\\d+(?:[.,]\\d+)?)\\ \\((-?\\d+(?:[.,]\\d+)?)°\\):",
+"End position {1} ({2}°):"
+],
+[
+"Anzahl:\\ (-?\\d+(?:[.,]\\d+)?)\\ Stück",
+"Quantity: {1} pcs"
+],
+[
+"\\(Klappe\\ bei\\ (-?\\d+(?:[.,]\\d+)?)°\\)",
+"(flap at {1}°)"
+],
+[
+"(-?\\d+(?:[.,]\\d+)?)\\ mm\\ ·\\ Hub\\ (-?\\d+(?:[.,]\\d+)?)\\ mm",
+"{1} mm · stroke {2} mm"
+],
+[
+"(-?\\d+(?:[.,]\\d+)?)\\ mm\\ \\(Vorgabe\\)",
+"{1} mm (specified)"
+],
+[
+"S:\\ \\((-?\\d+(?:[.,]\\d+)?)\\ /\\ (-?\\d+(?:[.,]\\d+)?)\\)\\ mm",
+"S: ({1} / {2}) mm"
+],
+[
+"(-?\\d+(?:[.,]\\d+)?)\\ N\\ \\(neutral\\)",
+"{1} N (neutral)"
+],
+[
+"(-?\\d+(?:[.,]\\d+)?)°\\ \\.\\.\\ (-?\\d+(?:[.,]\\d+)?)°\\ \\((.+?)°\\)",
+"{1}° .. {2}° ({3}°)"
+],
+[
+"Hohlprofil\\ (-?\\d+(?:[.,]\\d+)?)",
+"Hollow profile {1}"
+],
+[
+"Sperrzone\\ (-?\\d+(?:[.,]\\d+)?)",
+"Keep-out zone {1}"
+],
+[
+"(-?\\d+(?:[.,]\\d+)?)\\.\\ Bauteile",
+"{1}. Parts"
+],
+[
+"Snap\\ \\((-?\\d+(?:[.,]\\d+)?)\\ mm\\)",
+"Snap ({1} mm)"
+],
+[
+"Endlage\\ (-?\\d+(?:[.,]\\d+)?)\\ \\(",
+"End position {1} ("
+],
+[
+"\\+(-?\\d+(?:[.,]\\d+)?)\\ kg\\ \\(AUF\\)",
+"+{1} kg (OPEN)"
+],
+[
+"(-?\\d+(?:[.,]\\d+)?)\\ \\(absolut\\)",
+"{1} (absolute)"
+],
+[
+"Rechteck\\ (-?\\d+(?:[.,]\\d+)?)",
+"Rectangle {1}"
+],
+[
+"Stahl\\ \\(S(-?\\d+(?:[.,]\\d+)?)\\)",
+"Steel (S{1})"
+],
+[
+"Projekt\\ (-?\\d+(?:[.,]\\d+)?)",
+"Project {1}"
+],
+[
+"Dreieck\\ (-?\\d+(?:[.,]\\d+)?)",
+"Triangle {1}"
+],
+[
+"Polygon\\ (-?\\d+(?:[.,]\\d+)?)",
+"Polygon {1}"
+],
+[
+"·\\ bei\\ (-?\\d+(?:[.,]\\d+)?)°:",
+"· at {1}°:"
+],
+[
+"Hub:\\ (-?\\d+(?:[.,]\\d+)?)\\ mm",
+"Stroke: {1} mm"
+],
+[
+"KAUFEN:\\ (.+?)",
+"BUY: {1}"
+],
+[
+"(-?\\d+(?:[.,]\\d+)?)\\ kg\\ \\(ZU\\)",
+"{1} kg (CLOSED)"
+],
+[
+"Kaufen:\\ (.+?)",
+"Buy: {1}"
+],
+[
+"Rahmen\\ (-?\\d+(?:[.,]\\d+)?)",
+"Frame {1}"
+],
+[
+"Kreis\\ (-?\\d+(?:[.,]\\d+)?)",
+"Circle {1}"
+],
+[
+"🚫\\ nur\\ (.+?)",
+"🚫 only {1}"
+],
+[
+"(-?\\d+(?:[.,]\\d+)?)\\ Feder",
+"{1} spring"
+],
+[
+"(-?\\d+(?:[.,]\\d+)?)\\ Stück",
+"{1} pcs"
+],
+[
+"·\\ E(-?\\d+(?:[.,]\\d+)?)\\ =",
+"· E{1} ="
+]
+].map(([rx, en]) => [new RegExp('^' + rx + '$'), en]);
+/*DICT_END*/
+const trCache = new Map();
+window.__lang = 'de';
+
+function trSentence(s) {
+  if (Object.prototype.hasOwnProperty.call(EN_EXACT, s)) return EN_EXACT[s];
+  for (const [rx, en] of EN_PATS) {
+    const m = s.match(rx);
+    if (m) return en.replace(/\{(\d+)\}/g, (_, n) => trFull(m[+n]));
+  }
+  const m2 = s.match(/^(.*) \((\d+) kg\/m³\)$/);
+  if (m2) { const t = trSentence(m2[1]); if (t !== m2[1]) return `${t} (${m2[2]} kg/m³)`; }
+  return null;
+}
+
+function trFull(t) {
+  if (!/[A-Za-zÄÖÜäöüß]/.test(t)) return t;
+  if (t.includes('\n')) return t.split('\n').map(trFull).join('\n');
+  const w = t.match(/^(\s*)([\s\S]*?)(\s*)$/);
+  const core = w[2];
+  if (!core) return t;
+  let r = trSentence(core);
+  if (r === null) {
+    const parts = core.split(/(?<=[.!?])\s+/);
+    if (parts.length > 1) {
+      let any = false;
+      const out = parts.map(p => { const x = trSentence(p); if (x !== null) any = true; return x === null ? p : x; });
+      if (any) r = out.join(' ');
+    }
+  }
+  return r === null ? t : w[1] + r + w[3];
+}
+
+function tr(t) {
+  if (window.__lang !== 'en' || typeof t !== 'string' || !t) return t;
+  let r = trCache.get(t);
+  if (r === undefined) { r = trFull(t); if (trCache.size > 4000) trCache.clear(); trCache.set(t, r); }
+  return r;
+}
+function L(t) { return tr(t); }
+function UI_LOCALE() { return window.__lang === 'en' ? 'en-GB' : 'de-AT'; }
+
+// DOM-Texte und Attribute übersetzen (Originale merken, damit man zurückschalten kann)
+const origText = new WeakMap();
+function trNode(n) {
+  const p = n.parentElement;
+  if (p && /^(SCRIPT|STYLE)$/.test(p.tagName)) return;
+  const v = n.nodeValue, rec = origText.get(n);
+  if (rec && v === rec.en) return;
+  const t = tr(v);
+  if (t !== v) { origText.set(n, { de: v, en: t }); n.nodeValue = t; }
+}
+const TR_ATTRS = ['title', 'placeholder', 'aria-label'];
+function trAttr(el, a) {
+  const v = el.getAttribute(a);
+  if (v === null) return;
+  el.__orig = el.__orig || {};
+  const rec = el.__orig[a];
+  if (rec && v === rec.en) return;
+  const t = tr(v);
+  if (t !== v) { el.__orig[a] = { de: v, en: t }; el.setAttribute(a, t); }
+}
+function trTree(root) {
+  if (root.nodeType === 3) { trNode(root); return; }
+  if (root.nodeType !== 1 || /^(SCRIPT|STYLE)$/.test(root.tagName)) return;
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  let n; while ((n = w.nextNode())) trNode(n);
+  const els = [root, ...root.querySelectorAll('*')];
+  els.forEach(e => TR_ATTRS.forEach(a => trAttr(e, a)));
+}
+function restoreTree() {
+  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  let n; while ((n = w.nextNode())) { const rec = origText.get(n); if (rec && n.nodeValue === rec.en) n.nodeValue = rec.de; }
+  document.body.querySelectorAll('*').forEach(e => {
+    if (!e.__orig) return;
+    for (const a in e.__orig) { const rec = e.__orig[a]; if (e.getAttribute(a) === rec.en) e.setAttribute(a, rec.de); }
+    e.__orig = null;
+  });
+}
+const trObserver = new MutationObserver(ms => {
+  if (window.__lang !== 'en') return;
+  ms.forEach(m => {
+    if (m.type === 'characterData') trNode(m.target);
+    else if (m.type === 'attributes') trAttr(m.target, m.attributeName);
+    else m.addedNodes.forEach(trTree);
+  });
+});
+trObserver.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: TR_ATTRS });
+
+// Canvas-Beschriftungen
+(() => {
+  const proto = CanvasRenderingContext2D.prototype;
+  const ft = proto.fillText, mt = proto.measureText;
+  proto.fillText = function (t, ...a) { return ft.call(this, tr(String(t)), ...a); };
+  proto.measureText = function (t) { return mt.call(this, tr(String(t))); };
+})();
+
+const DE_TITLE = document.title;
+function setLang(l) {
+  window.__lang = l;
+  trCache.clear();
+  try { localStorage.setItem('gdf_lang', l); } catch (e) {}
+  document.documentElement.lang = l;
+  if (l === 'en') { trTree(document.body); document.title = tr(DE_TITLE); } else { restoreTree(); document.title = DE_TITLE; }
+  const b = document.getElementById('langBtn');
+  if (b) b.querySelector('.lang-label').textContent = l === 'en' ? 'DE' : 'EN';
+  if (typeof updateUI === 'function' && state && state.calc) {
+    updateUI();
+    refreshRecommendations(false);
+    if (document.getElementById('sheetModal').style.display !== 'none') drawSheet();
+    if (document.getElementById('projModal').style.display !== 'none') renderProjects();
+    if (state.showHeatmap) drawCAD();
+  }
+}
+function toggleLang() { setLang(window.__lang === 'en' ? 'de' : 'en'); }
+(() => {
+  let l = null;
+  try { l = localStorage.getItem('gdf_lang'); } catch (e) {}
+  if (!l) l = /^de/i.test(navigator.language || 'de') ? 'de' : 'en';
+  if (l === 'en') setLang('en'); else document.documentElement.lang = 'de';
+})();
+</script>
 </body>
 </html>

@@ -20,6 +20,12 @@ Eine einzige HTML-Datei, kein Server und keine Installation. Läuft im Browser a
 - **Kollisionsprüfung:** Feder und Klappe gegen Fixteile und Sperrzonen, einstellbar pro Bauteil. Der Bereich um das Scharnier wird ignoriert.
 - **Optimierer und Heatmap:** findet Punkt A, Punkt B und die Kraft F1. Du wählst, was fix bleibt. Punkt A oder B darf auch in der Luft liegen, wenn noch nichts gebaut ist. Die Heatmap zeigt gute und blockierte Montagebereiche.
 - **Was soll ich kaufen?** Schlägt gängige Größen (Länge, Hub, Kraft) vor, schreibt eine fertige Kaufzeile und gibt an, wohin A oder B müssen. Mit **Angebot prüfen** fügst du den Text eines Händlers ein, zum Beispiel `Gasdruckfeder 300 mm 400 N Schwarz, 190 mm komprimiert, 110 mm Hub`, und das Tool sagt, ob die Feder passt.
+- **Lastfälle und Sicherheit:** Wind (km/h, Richtung), Zusatzlast auf der Klappe (z. B. Schnee) und Federalterung (% Kraftverlust). Der Lastfall erscheint als weiße Strich-Punkt-Kurve im Diagramm, und es gibt eine Warnung, wenn die Klappe in einer Endlage nicht mehr hält.
+- **Endlagen-Dämpfung:** Schätzt die Aufprallgeschwindigkeit an der Klappenspitze (obere Grenze, ohne Reibung) und bewertet sie von sanft bis sehr hart.
+- **Montage-Maßblatt:** Übersicht plus Detailansicht, Tabelle aller Bohr- und Montagepunkte relativ zu O (mit Abstand zu den Bauteilkanten), Federlängen und Kaufzeile. Als PNG speichern oder drucken.
+- **Mehrere Projekte:** Beliebig viele Projekte im Browser, umbenennen, duplizieren, löschen.
+- **Maße direkt tippen:** Bei markiertem Teil oder beim Polygonzeichnen einfach tippen: `800x40`, `@100,-50`, `r45`, beim Polygon `250<45` oder `100,50`.
+- **Deutsch / Englisch:** Umschaltbar im Kopf, wird gemerkt. Maßblatt und Kopiertexte folgen der Sprache.
 - **Datenblatt:** Zusammenfassung zum Kopieren.
 - **Bedienung:** Rückgängig und Vorwärts (Strg+Z / Strg+Y), Speichern und Laden als JSON, automatisches Speichern im Browser, Zwei-Finger-Zoom und eigenes Layout fürs Handy. Die Berechnung läuft im Hintergrund, damit nichts ruckelt.
 
@@ -94,7 +100,7 @@ Eine einzige HTML-Datei, kein Server und keine Installation. Läuft im Browser a
 - Die Handkraft wirkt senkrecht zum Hebel zwischen Drehpunkt O und Griff H.
 - F1 gilt bei 20 °C und voll ausgefahrener Feder. Die Kraft steigt beim Einfahren mit dem Progressionsfaktor (k-Faktor).
 - **Reibung** wird nur als angenommener Wert im Datenblatt ausgewiesen und ändert die Kurve nicht. Echte Werte gibt der Hersteller an.
-- Nicht eingerechnet: Gewicht der Federn und Beschläge, Wind, Schnee, Dichtungen sowie Teile in Sperrzonen, auch wenn sie mitfahren.
+- Nicht eingerechnet: Gewicht der Federn und Beschläge, Dichtungen (Wind, Zusatzlast und Alterung nur im Lastfall, nicht im Optimierer) sowie Teile in Sperrzonen, auch wenn sie mitfahren.
 - Die Werkstoffdichten sind Richtwerte. Bei Herstellerteilen die Dichte selbst eintragen.
 - Die Größenliste der Kaufvorschläge entspricht üblichen Online-Angeboten. Ob jede Kombination lieferbar ist, wird nicht geprüft.
 - `N / 10` ergibt die Angabe in kg, wie bei Händlern üblich. Die Berechnung selbst nutzt 9,81 m/s².
