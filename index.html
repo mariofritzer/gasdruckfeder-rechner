@@ -4966,6 +4966,11 @@
       const offX = bx0 + pad + (availW - (maxX - minX) * sc) / 2 - minX * sc;
       const offY = by0 + pad + (availH - (maxY - minY) * sc) / 2 + maxY * sc;
       const X = v => offX + v * sc, Y = v => offY - v * sc;
+      const taken = [{ x: bx0, y: by0, w: 330, h: 28 }];
+      const take = (x, y, w, h) => taken.push({ x, y, w, h });
+      const free = (x, y, w, h) => x >= bx0 + 2 && y >= by0 + 2 && x + w <= bx0 + bw - 2 && y + h <= by0 + bh - 2 &&
+        !taken.some(t => x < t.x + t.w && x + w > t.x && y < t.y + t.h && y + h > t.y);
+      const names = [];
 
       const path = sh => {
         g.beginPath();
@@ -4980,17 +4985,20 @@
         const [fill, line] = colors[role] || colors.fixed;
         path(sh); g.fillStyle = fill; g.fill(); g.strokeStyle = line; g.lineWidth = 1.6; if (role === 'nomount') g.setLineDash([5, 4]); g.stroke(); g.setLineDash([]);
         const q = shapePts(sh); const cx = q.reduce((t, v) => t + v.x, 0) / q.length, cy = q.reduce((t, v) => t + v.y, 0) / q.length;
-        g.fillStyle = line; g.font = '12px Inter, Arial, sans-serif'; g.textAlign = 'center';
-        g.fillText(p.name + (role === 'nomount' ? ' (Sperrzone)' : ''), X(cx), Y(cy) + 4);
+        names.push({ txt: p.name + (role === 'nomount' ? ' (Sperrzone)' : ''), x: X(cx), y: Y(cy), line });
       });
 
       // Feder in beiden Endlagen
       g.lineWidth = 3; g.strokeStyle = '#0ea5e9'; g.beginPath(); g.moveTo(X(sp.ax), Y(sp.ay)); g.lineTo(X(B1.x), Y(B1.y)); g.stroke();
       if (!detail) { g.setLineDash([7, 5]); g.lineWidth = 2; g.strokeStyle = '#64748b'; g.beginPath(); g.moveTo(X(sp.ax), Y(sp.ay)); g.lineTo(X(B2.x), Y(B2.y)); g.stroke(); g.setLineDash([]); }
+      [{ x: sp.ox, y: sp.oy }, { x: sp.ax, y: sp.ay }, B1].concat(detail ? [] : [B2]).forEach(q => take(X(q.x) - 10, Y(q.y) - 10, 20, 20));
       const lenTxt = (a, b, txt, col) => {
-        const mxp = (X(a.x) + X(b.x)) / 2, myp = (Y(a.y) + Y(b.y)) / 2;
+        const mxp = (X(a.x) + X(b.x)) / 2; let myp = (Y(a.y) + Y(b.y)) / 2;
         g.font = 'bold 13px Inter, Arial, sans-serif'; g.fillStyle = '#fff'; const w = g.measureText(txt).width + 10;
-        g.fillRect(mxp - w / 2, myp - 18, w, 17); g.fillStyle = col; g.textAlign = 'center'; g.fillText(txt, mxp, myp - 5);
+        let ly = myp - 18;
+        for (const off of [0, -20, 20, -40, 40, -60, 60, -80, 80]) { if (free(mxp - w / 2, myp - 18 + off, w, 17)) { ly = myp - 18 + off; break; } }
+        take(mxp - w / 2, ly, w, 17); myp = ly + 18;
+        g.fillRect(mxp - w / 2, ly, w, 17); g.fillStyle = col; g.textAlign = 'center'; g.fillText(txt, mxp, myp - 5);
       };
       lenTxt({ x: sp.ax, y: sp.ay }, B1, `${Math.round(Math.hypot(B1.x - sp.ax, B1.y - sp.ay))} mm (${a1}°)`, '#0369a1');
       if (!detail) lenTxt({ x: sp.ax, y: sp.ay }, B2, `${Math.round(Math.hypot(B2.x - sp.ax, B2.y - sp.ay))} mm (${a2}°)`, '#475569');
@@ -5001,10 +5009,18 @@
         g.beginPath(); g.moveTo(X(sp.ox), Y(sp.oy)); g.lineTo(X(p.x), Y(sp.oy)); g.lineTo(X(p.x), Y(p.y)); g.stroke(); g.setLineDash([]);
         g.font = 'bold 13px Inter, Arial, sans-serif'; g.textAlign = 'center';
         const dx = Math.round(p.x - sp.ox), dy = Math.round(p.y - sp.oy);
-        g.fillStyle = '#fff'; g.fillRect((X(sp.ox) + X(p.x)) / 2 - 22, Y(sp.oy) - 9, 44, 16);
-        g.fillStyle = col; g.fillText(`${dx}`, (X(sp.ox) + X(p.x)) / 2, Y(sp.oy) + 4);
-        g.save(); g.translate(X(p.x) + 4, (Y(sp.oy) + Y(p.y)) / 2); g.rotate(-Math.PI / 2);
-        g.fillStyle = '#fff'; g.fillRect(-22, -14, 44, 16); g.fillStyle = col; g.fillText(`${dy}`, 0, -2); g.restore();
+        const tw = Math.max(26, g.measureText(`${dx}`).width + 10), th = Math.max(26, g.measureText(`${dy}`).width + 10);
+        const hxm = (X(sp.ox) + X(p.x)) / 2, vym = (Y(sp.oy) + Y(p.y)) / 2;
+        if (Math.abs(X(p.x) - X(sp.ox)) > tw + 14 && free(hxm - tw / 2, Y(sp.oy) - 9, tw, 16)) {
+          take(hxm - tw / 2, Y(sp.oy) - 9, tw, 16);
+          g.fillStyle = '#fff'; g.fillRect(hxm - tw / 2, Y(sp.oy) - 9, tw, 16);
+          g.fillStyle = col; g.fillText(`${dx}`, hxm, Y(sp.oy) + 4);
+        }
+        if (Math.abs(Y(p.y) - Y(sp.oy)) > th + 14 && free(X(p.x) - 8, vym - th / 2, 16, th)) {
+          take(X(p.x) - 8, vym - th / 2, 16, th);
+          g.save(); g.translate(X(p.x) + 4, vym); g.rotate(-Math.PI / 2);
+          g.fillStyle = '#fff'; g.fillRect(-th / 2, -14, th, 16); g.fillStyle = col; g.fillText(`${dy}`, 0, -2); g.restore();
+        }
       };
       dim({ x: sp.ax, y: sp.ay }, '#0369a1');
       dim(B1, '#15803d');
@@ -5017,6 +5033,20 @@
       dot({ x: sp.ax, y: sp.ay }, 'A', '#0284c7');
       dot(B1, 'B', '#16a34a');
       if (!detail) { g.strokeStyle = '#16a34a'; g.setLineDash([3, 3]); g.lineWidth = 1.5; g.beginPath(); g.arc(X(B2.x), Y(B2.y), 8, 0, Math.PI * 2); g.stroke(); g.setLineDash([]); }
+      // Bauteilnamen zuletzt, an freier Stelle (Halo für Lesbarkeit)
+      g.font = '12px Inter, Arial, sans-serif'; g.textAlign = 'left';
+      names.forEach(n => {
+        const w = g.measureText(n.txt).width + 6, h = 16;
+        const cands = [[0, 0]];
+        for (let k = 1; k <= 14; k++) { cands.push([0, -k * 18], [0, k * 18]); }
+        for (let k = 1; k <= 6; k++) { cands.push([-k * 60, 0], [k * 60, 0]); }
+        let pos = null;
+        for (const [ox, oy] of cands) { const x = n.x - w / 2 + ox, y = n.y - h / 2 + oy; if (free(x, y, w, h)) { pos = [x, y]; break; } }
+        if (!pos) return;
+        take(pos[0], pos[1], w, h);
+        g.lineWidth = 3; g.strokeStyle = 'rgba(255,255,255,0.85)'; g.strokeText(n.txt, pos[0] + 3, pos[1] + 12);
+        g.fillStyle = n.line; g.fillText(n.txt, pos[0] + 3, pos[1] + 12);
+      });
       g.restore();
       g.fillStyle = '#334155'; g.font = 'bold 14px Inter, Arial, sans-serif'; g.textAlign = 'left';
       g.fillText(detail ? 'Detail: Punkte O, A, B (Endlage 1)' : 'Übersicht: Endlage 1 und 2', bx0 + 8, by0 + 20);
