@@ -1,0 +1,4573 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gasdruckfeder-Rechner & 2D-CAD-Animator</title>
+  <style>
+    :root {
+      --bg-app: #0b1120;
+      --bg-panel: #111827;
+      --bg-card: #1e293b;
+      --bg-input: #0f172a;
+      --border: #334155;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --purple: #a855f7;
+      --magenta: #d946ef;
+      --teal: #14b8a6;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    body {
+      background: var(--bg-app);
+      color: var(--text-main);
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      font-size: 12px;
+      user-select: none;
+    }
+
+    /* Header */
+    header {
+      height: 48px;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 14px;
+      flex-shrink: 0;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--text-main);
+      white-space: nowrap;
+    }
+
+    .brand-badge {
+      background: linear-gradient(135deg, #0284c7, #a855f7);
+      color: #fff;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .autosave-pill {
+      font-size: 11px;
+      color: var(--text-muted);
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      padding: 4px 8px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .autosave-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--success);
+    }
+
+    /* Buttons & Inputs */
+    button {
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+
+    button:hover {
+      background: #273549;
+      border-color: #475569;
+    }
+
+    button:active { transform: translateY(1px); }
+
+    button.primary { background: #0284c7; border-color: #0369a1; color: #fff; }
+    button.primary:hover { background: #0369a1; }
+
+    button.success { background: #15803d; border-color: #166534; color: #fff; }
+    button.success:hover { background: #166534; }
+
+    button.purple { background: #7e22ce; border-color: #6b21a8; color: #fff; }
+    button.purple:hover { background: #6b21a8; }
+
+    button.danger {
+      background: rgba(239, 68, 68, 0.15);
+      border-color: rgba(239, 68, 68, 0.4);
+      color: #fca5a5;
+    }
+    button.danger:hover { background: rgba(239, 68, 68, 0.28); }
+
+    button.active-tool {
+      background: #7e22ce;
+      border-color: #c084fc;
+      color: #fff;
+      box-shadow: 0 0 12px rgba(168, 85, 247, 0.45);
+    }
+
+    button.active-heatmap {
+      background: #0f766e;
+      border-color: #2dd4bf;
+      color: #fff;
+      box-shadow: 0 0 12px rgba(20, 184, 166, 0.45);
+    }
+
+    input[type="text"],
+    input[type="number"],
+    select {
+      width: 100%;
+      background: var(--bg-input);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 5px 7px;
+      font-size: 11.5px;
+      outline: none;
+    }
+
+    input:focus, select:focus { border-color: var(--accent); }
+
+    input[type="color"] {
+      width: 100%;
+      height: 28px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 2px;
+      cursor: pointer;
+    }
+
+    input[type="range"] {
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    /* Main 3-Column Layout */
+    .workspace {
+      flex: 1;
+      display: flex;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .sidebar-left {
+      width: 300px;
+      min-width: 260px;
+      background: var(--bg-panel);
+      border-right: 1px solid var(--border);
+      overflow-y: auto;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .sidebar-right {
+      width: 365px;
+      min-width: 315px;
+      background: var(--bg-panel);
+      border-left: 1px solid var(--border);
+      overflow-y: auto;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .center-stage {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      position: relative;
+      background: #090e1a;
+    }
+
+    @media (max-width: 1024px) {
+      body { overflow: auto; height: auto; }
+      .workspace { flex-direction: column; overflow: visible; }
+      .sidebar-left, .sidebar-right { width: 100%; min-width: 0; border: none; border-bottom: 1px solid var(--border); }
+      .center-stage { min-height: 460px; }
+    }
+
+    /* Sections */
+    .section {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .section-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* Segmented Controls */
+    .segmented {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .segmented.three { grid-template-columns: 1fr 1fr 1fr; }
+
+    .segmented button {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 5px 4px;
+      font-size: 10.5px;
+      border-radius: 4px;
+    }
+
+    .segmented button.active-flap { background: rgba(56, 189, 248, 0.22); color: #7dd3fc; }
+    .segmented button.active-fixed { background: rgba(245, 158, 11, 0.22); color: #fcd34d; }
+    .segmented button.active-nomount { background: rgba(239, 68, 68, 0.25); color: #fca5a5; }
+    .segmented button.active-search { background: rgba(168, 85, 247, 0.28); color: #e9d5ff; }
+
+    /* Shape Palette */
+    .shape-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .shape-btn {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 7px 6px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      cursor: grab;
+      color: var(--text-main);
+      font-size: 11.5px;
+      font-weight: 600;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .shape-btn:hover { border-color: var(--accent); background: #162235; }
+
+    /* Element List */
+    .element-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      max-height: 150px;
+      overflow-y: auto;
+    }
+
+    .element-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: var(--bg-input);
+      border: 1px solid transparent;
+      border-radius: 6px;
+      padding: 5px 7px;
+      cursor: pointer;
+    }
+
+    .element-row:hover { border-color: #475569; }
+    .element-row.selected { border-color: var(--accent); background: rgba(56, 189, 248, 0.12); }
+    .element-row.hidden-part { opacity: 0.45; }
+
+    .element-row-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .color-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      flex-shrink: 0;
+      border: 1px solid rgba(255,255,255,0.25);
+    }
+
+    .role-badge {
+      font-size: 9.5px;
+      font-weight: 700;
+      padding: 2px 5px;
+      border-radius: 4px;
+      white-space: nowrap;
+    }
+    .role-flap { background: rgba(56, 189, 248, 0.18); color: #7dd3fc; }
+    .role-fixed { background: rgba(245, 158, 11, 0.18); color: #fcd34d; }
+    .role-nomount { background: rgba(239, 68, 68, 0.22); color: #fca5a5; }
+
+    .row-actions { display: flex; gap: 2px; }
+
+    .icon-btn {
+      padding: 2px 5px;
+      font-size: 11px;
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+    }
+    .icon-btn:hover { color: var(--text-main); background: rgba(255,255,255,0.08); }
+
+    /* Form Grids */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .form-group.full { grid-column: 1 / -1; }
+
+    .form-group label {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--text-main);
+      cursor: pointer;
+    }
+
+    .checkbox-row input[type="checkbox"] {
+      width: auto;
+      accent-color: var(--danger);
+      cursor: pointer;
+    }
+
+    /* Sandwich Box */
+    .sandwich-box {
+      background: rgba(56, 189, 248, 0.07);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      border-radius: 6px;
+      padding: 7px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .sandwich-layer {
+      display: grid;
+      grid-template-columns: 1fr 62px;
+      gap: 5px;
+      align-items: center;
+    }
+
+    /* Canvas Area */
+    .canvas-wrap {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+    }
+
+    #cadCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    .canvas-toolbar {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      pointer-events: none;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .toolbar-group {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(15, 23, 42, 0.9);
+      backdrop-filter: blur(6px);
+      border: 1px solid var(--border);
+      padding: 5px 8px;
+      border-radius: 8px;
+    }
+
+    .poly-banner {
+      position: absolute;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(126, 34, 206, 0.94);
+      color: #fff;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.45);
+      z-index: 10;
+    }
+
+    .heatmap-legend {
+      position: absolute;
+      bottom: 12px;
+      left: 12px;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid var(--teal);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 10.5px;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      z-index: 9;
+    }
+
+    /* Animation Bar */
+    .anim-bar {
+      height: 52px;
+      background: var(--bg-panel);
+      border-top: 1px solid var(--border);
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .angle-readout {
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+      font-size: 13px;
+      color: var(--accent);
+      min-width: 52px;
+      text-align: right;
+    }
+
+    /* KPI Cards */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .kpi-card {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 7px 8px;
+    }
+
+    .kpi-label { font-size: 10px; color: var(--text-muted); margin-bottom: 2px; }
+    .kpi-val { font-size: 13.5px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text-main); }
+    .kpi-sub { font-size: 10px; color: var(--text-muted); margin-top: 1px; }
+
+    /* Alerts */
+    .alert-box {
+      padding: 6px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      line-height: 1.35;
+      border: 1px solid transparent;
+    }
+    .alert-ok { background: rgba(34, 197, 94, 0.12); border-color: rgba(34, 197, 94, 0.35); color: #86efac; }
+    .alert-warn { background: rgba(245, 158, 11, 0.12); border-color: rgba(245, 158, 11, 0.35); color: #fde68a; }
+    .alert-err { background: rgba(239, 68, 68, 0.16); border-color: rgba(239, 68, 68, 0.45); color: #fecaca; font-weight: 600; }
+
+    /* Recommendation Cards */
+    .rec-card {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      transition: border-color 0.15s;
+    }
+
+    .rec-card:hover { border-color: var(--accent); }
+
+    .rec-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .rec-title { font-weight: 700; font-size: 11.5px; color: var(--text-main); }
+
+    .rec-badge {
+      font-size: 9.5px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .rec-perfect { background: rgba(34, 197, 94, 0.2); color: #86efac; }
+    .rec-good { background: rgba(56, 189, 248, 0.2); color: #7dd3fc; }
+    .rec-comp { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
+
+    .rec-meta {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      line-height: 1.4;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .tip-card {
+      background: rgba(56, 189, 248, 0.08);
+      border-left: 3px solid var(--accent);
+      border-radius: 4px;
+      padding: 6px 8px;
+      font-size: 11px;
+      line-height: 1.4;
+      color: #e2e8f0;
+    }
+    .tip-card.tip-warn { background: rgba(245, 158, 11, 0.09); border-left-color: var(--warning); }
+    .tip-card.tip-err { background: rgba(239, 68, 68, 0.1); border-left-color: var(--danger); }
+
+    /* Chart */
+    .chart-box {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px;
+    }
+
+    #forceChart {
+      width: 100%;
+      height: 155px;
+      display: block;
+    }
+
+    .chart-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 5px;
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    .legend-item { display: flex; align-items: center; gap: 4px; }
+    .legend-dot { width: 8px; height: 8px; border-radius: 2px; }
+
+    /* Spec Sheet */
+    .spec-table {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px;
+    }
+
+    .spec-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      padding: 3px 0;
+      border-bottom: 1px dashed rgba(148, 163, 184, 0.16);
+      font-size: 11px;
+    }
+
+    .spec-row:last-child { border-bottom: none; }
+    .spec-key { color: var(--text-muted); }
+    .spec-val {
+      color: var(--text-main);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+    }
+    .spec-highlight { color: var(--accent); font-size: 12px; }
+
+    .spec-note {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      line-height: 1.4;
+      background: rgba(56, 189, 248, 0.07);
+      border: 1px solid rgba(56, 189, 248, 0.22);
+      border-radius: 6px;
+      padding: 6px 8px;
+    }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      bottom: 66px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid var(--accent);
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      box-shadow: 0 8px 25px rgba(0,0,0,0.5);
+      z-index: 100;
+    }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    button:disabled { opacity: 0.35; cursor: default; }
+    .shop-link { display: inline-flex; align-items: center; padding: 6px 10px; border: 1px solid var(--border); border-radius: 6px; color: var(--text-main); font-weight: 600; text-decoration: none; }
+    #busy { display: none; position: absolute; right: 10px; bottom: 10px; background: rgba(15,23,42,0.9);
+      border: 1px solid var(--accent); border-radius: 999px; padding: 4px 10px; font-size: 11px; pointer-events: none; }
+    .tabbar { display: none; }
+
+    /* Smartphone (hoch und quer) */
+    @media (max-width: 800px), (max-height: 500px) and (pointer: coarse) {
+      body { height: 100vh; height: 100dvh; overflow: hidden; }
+      header { height: auto; padding: 6px 8px; gap: 6px; }
+      .brand span:not(.brand-badge), .autosave-pill, .btn-text { display: none; }
+      .header-actions { flex-wrap: nowrap; gap: 6px; }
+      button { min-height: 38px; min-width: 38px; }
+      .workspace { flex-direction: column; overflow: hidden; }
+      .center-stage { order: 1; flex: 0 0 52%; min-height: 0; }
+      .tabbar { order: 2; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; padding: 4px; background: var(--bg-panel); border-block: 1px solid var(--border); }
+      .tabbar button.active { background: rgba(56,189,248,0.22); border-color: var(--accent); color: #7dd3fc; }
+      .sidebar-left, .sidebar-right { order: 3; flex: 1; width: 100%; min-width: 0; min-height: 0; border: none; overflow-y: auto; }
+      /* Abschnitte dürfen nicht zusammengedrückt werden */
+      .section { flex-shrink: 0; }
+      body:not([data-tab="parts"]) .sidebar-left { display: none; }
+      body[data-tab="parts"] .sidebar-right { display: none; }
+      body[data-tab="spring"] .sidebar-right > .section:nth-child(n+3) { display: none; }
+      .shop-link { min-height: 38px; }
+      body[data-tab="result"] .sidebar-right > .section:nth-child(-n+2) { display: none; }
+      input[type="text"], input[type="number"], select { font-size: 16px; min-height: 38px; } /* kein iOS-Zoom */
+      input[type="checkbox"] { min-width: 20px; min-height: 20px; }
+      .checkbox-row { font-size: 13px !important; min-height: 30px; }
+      .icon-btn { min-width: 34px; }
+      .element-list { max-height: none; }
+      .canvas-toolbar { top: 4px; left: 4px; right: 4px; }
+      .toolbar-group { padding: 3px; gap: 3px; }
+      .toolbar-group:nth-child(2) { display: none; }
+      .canvas-toolbar .checkbox-row span, #heatmapBtn { font-size: 11px !important; }
+      .anim-bar { height: 48px; padding: 0 8px; gap: 8px; }
+      .anim-bar > div:last-child span { display: none; }
+      #playBtn { min-width: 76px !important; }
+      .heatmap-legend { flex-wrap: wrap; left: 4px; right: 4px; bottom: 4px; gap: 6px; }
+      .poly-banner { width: calc(100% - 16px); border-radius: 10px; flex-wrap: wrap; justify-content: center; }
+      .poly-banner span { font-size: 11px; }
+      #toast { width: max-content; max-width: 92vw; }
+    }
+    @media (max-height: 500px) and (pointer: coarse) {
+      .workspace { display: grid; grid-template-columns: 58% 42%; grid-template-rows: auto minmax(0, 1fr); }
+      .center-stage { grid-row: 1 / 3; }
+      .tabbar { grid-column: 2; grid-row: 1; }
+      .sidebar-left, .sidebar-right { grid-column: 2; grid-row: 2; }
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+  </style>
+</head>
+<body data-tab="spring">
+
+  <!-- KOPFZEILE -->
+  <header>
+    <div class="brand">
+      <span class="brand-badge">2D-CAD</span>
+      <span>Gasdruckfeder-Rechner & Animator</span>
+    </div>
+    <div class="header-actions">
+      <div class="autosave-pill" title="Änderungen werden automatisch im Browser gespeichert">
+        <span class="autosave-dot"></span>
+        <span>Autosave aktiv</span>
+      </div>
+      <button id="undoBtn" onclick="undo()" title="Rückgängig (Strg+Z)">↶</button>
+      <button id="redoBtn" onclick="redo()" title="Vorwärts (Strg+Y)">↷</button>
+      <button onclick="saveProjectJSON()" title="Speichern">💾<span class="btn-text"> Speichern</span></button>
+      <button onclick="document.getElementById('fileInput').click()" title="Laden">📂<span class="btn-text"> Laden</span></button>
+      <input type="file" id="fileInput" accept=".json" style="display:none">
+      <button onclick="resetToExample()" title="Beispiel">🔄<span class="btn-text"> Beispiel</span></button>
+    </div>
+  </header>
+
+  <!-- 3-SPALTEN-ARBEITSBEREICH -->
+  <div class="workspace">
+
+    <nav class="tabbar">
+      <button data-tab="parts" onclick="setTab('parts')">🧱 Teile</button>
+      <button data-tab="spring" class="active" onclick="setTab('spring')">⚙️ Feder</button>
+      <button data-tab="result" onclick="setTab('result')">📋 Ergebnis</button>
+    </nav>
+
+    <!-- LINKE SPALTE: BAUKASTEN & EIGENSCHAFTEN -->
+    <aside class="sidebar-left">
+
+      <div class="section">
+        <div class="section-title"><span>1. Rolle für neue Teile</span></div>
+        <div class="segmented three">
+          <button id="modeFlapBtn" class="active-flap" onclick="setTargetRole('flap')">Klappe</button>
+          <button id="modeFixedBtn" onclick="setTargetRole('fixed')">Fixteil</button>
+          <button id="modeNoMountBtn" onclick="setTargetRole('nomount')">🚫 No-Mount</button>
+        </div>
+
+        <div class="section-title" style="margin-top:2px;"><span>2. Formen (Drag & Drop / Klick)</span></div>
+        <div class="shape-grid">
+          <div class="shape-btn" draggable="true" data-shape="rect" onclick="addShape('rect')">
+            <span>▭</span> Rechteck
+          </div>
+          <div class="shape-btn" draggable="true" data-shape="hollow" onclick="addShape('hollow')">
+            <span>▢</span> Hohlprofil
+          </div>
+          <div class="shape-btn" draggable="true" data-shape="circle" onclick="addShape('circle')">
+            <span>◯</span> Kreis
+          </div>
+          <div class="shape-btn" draggable="true" data-shape="triangle" onclick="addShape('triangle')">
+            <span>△</span> Dreieck
+          </div>
+        </div>
+        <button id="polyToolBtn" onclick="togglePolygonMode()" style="width:100%;">
+          ⬠ Polygon zeichnen
+        </button>
+      </div>
+
+      <!-- Bauteilliste -->
+      <div class="section">
+        <div class="section-title">
+          <span>3. Bauteile</span>
+          <span id="partCountLabel" style="color:var(--accent)">0</span>
+        </div>
+        <div id="elementList" class="element-list"></div>
+      </div>
+
+      <!-- Eigenschaften -->
+      <div class="section">
+        <div class="section-title">
+          <span>4. Eigenschaften</span>
+          <div style="display:flex; gap:4px;">
+            <button class="icon-btn" title="Duplizieren" onclick="duplicateSelected()">📋</button>
+            <button class="icon-btn" title="Löschen" onclick="deleteSelected()">🗑️</button>
+          </div>
+        </div>
+
+        <div id="noSelectionMsg" style="color:var(--text-muted); font-size:11px; padding:6px 0;">
+          Wähle ein Bauteil im Canvas oder in der Liste aus.
+        </div>
+
+        <div id="propForm" class="form-grid" style="display:none;">
+          <div class="form-group full">
+            <label>Rolle / Typ</label>
+            <div class="segmented three">
+              <button id="propRoleFlap" onclick="setSelectedRole('flap')">Klappe</button>
+              <button id="propRoleFixed" onclick="setSelectedRole('fixed')">Fixteil</button>
+              <button id="propRoleNoMount" onclick="setSelectedRole('nomount')">🚫 No-Mount</button>
+            </div>
+          </div>
+
+          <!-- Granulare No-Mount Optionen -->
+          <div class="form-group full" id="noMountOptionsBox" style="display:none; background:rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.35); border-radius:6px; padding:8px; gap:6px;">
+            <div style="font-size:10.5px; font-weight:700; color:#fca5a5;">Sperrzone gilt für:</div>
+            <label class="checkbox-row">
+              <input type="checkbox" id="propBlockA" onchange="updateSelectedProp('blockA', this.checked, true)">
+              <span>Punkt A (Rahmen-Anlenkpunkt)</span>
+            </label>
+            <label class="checkbox-row">
+              <input type="checkbox" id="propBlockB" onchange="updateSelectedProp('blockB', this.checked, true)">
+              <span>Punkt B (Klappen-Anlenkpunkt)</span>
+            </label>
+            <label class="checkbox-row">
+              <input type="checkbox" id="propBlockRod" onchange="updateSelectedProp('blockRod', this.checked, true)">
+              <span>Feder / Stange (gesamter Weg)</span>
+            </label>
+            <hr style="border:none; border-top:1px solid rgba(239,68,68,0.25); margin:2px 0;">
+            <label class="checkbox-row">
+              <input type="checkbox" id="propAttachToFlap" onchange="setSelectedAttachToFlap(this.checked)">
+              <span>Mit Klappe mitbewegen (z. B. Schloss)</span>
+            </label>
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:2px;">
+              <label style="color:#fecaca; font-size:10.5px;">Sicherheitsabstand (mm)</label>
+              <input type="number" id="propMargin" min="0" max="80" step="2" style="width:70px;" oninput="updateSelectedProp('margin', Math.max(0, parseFloat(this.value)||0), true)">
+            </div>
+          </div>
+
+          <div class="form-group full" id="grpCollide">
+            <label class="checkbox-row">
+              <input type="checkbox" id="propCollide" onchange="updateSelectedProp('collide', this.checked)">
+              <span>Bei Kollisionsprüfung berücksichtigen</span>
+            </label>
+          </div>
+
+          <div class="form-group full">
+            <label>Name</label>
+            <input type="text" id="propName" oninput="updateSelectedProp('name', this.value, true)">
+          </div>
+
+          <div class="form-group full" id="grpMaterial">
+            <label>Werkstoff / Verbund</label>
+            <select id="propMaterial" onchange="onMaterialChange()"></select>
+          </div>
+
+          <!-- 3-Schicht Sandwich-Rechner -->
+          <div class="form-group full sandwich-box" id="sandwichBox" style="display:none;">
+            <div style="font-size:10.5px; font-weight:700; color:#7dd3fc;">3-Schicht Sandwich-Rechner (mm)</div>
+            <div class="sandwich-layer">
+              <select id="swMat1" onchange="updateSandwich()"></select>
+              <input type="number" id="swT1" step="0.25" min="0" oninput="updateSandwich()">
+            </div>
+            <div class="sandwich-layer">
+              <select id="swMat2" onchange="updateSandwich()"></select>
+              <input type="number" id="swT2" step="1" min="0" oninput="updateSandwich()">
+            </div>
+            <div class="sandwich-layer">
+              <select id="swMat3" onchange="updateSandwich()"></select>
+              <input type="number" id="swT3" step="0.25" min="0" oninput="updateSandwich()">
+            </div>
+            <div id="swSummary" style="font-size:10px; color:#bae6fd; line-height:1.35;"></div>
+          </div>
+
+          <div class="form-group" id="customDensityGroup" style="display:none;">
+            <label>Dichte (kg/m³)</label>
+            <input type="number" id="propDensity" step="10" min="1" oninput="updateSelectedProp('density', parseFloat(this.value)||100)">
+          </div>
+
+          <div class="form-group">
+            <label>Farbe</label>
+            <input type="color" id="propColor" oninput="updateSelectedProp('color', this.value)">
+          </div>
+
+          <div class="form-group">
+            <label>Tiefe / Breite Z (mm)</label>
+            <input type="number" id="propDepth" step="10" min="1" oninput="updateSelectedProp('depth', parseFloat(this.value)||10)">
+          </div>
+
+          <div class="form-group" id="grpX">
+            <label>Position X (mm)</label>
+            <input type="number" id="propX" step="5" oninput="updateSelectedProp('x', parseFloat(this.value)||0)">
+          </div>
+          <div class="form-group" id="grpY">
+            <label>Position Y (mm)</label>
+            <input type="number" id="propY" step="5" oninput="updateSelectedProp('y', parseFloat(this.value)||0)">
+          </div>
+          <div class="form-group" id="grpW">
+            <label>Breite / Ø (mm)</label>
+            <input type="number" id="propW" step="5" min="5" oninput="updateSelectedProp('w', Math.max(5, parseFloat(this.value)||5))">
+          </div>
+          <div class="form-group" id="grpH">
+            <label>Höhe (mm)</label>
+            <input type="number" id="propH" step="5" min="5" oninput="updateSelectedProp('h', Math.max(5, parseFloat(this.value)||5))">
+          </div>
+          <div class="form-group" id="grpWall" style="display:none;">
+            <label>Wandstärke (mm)</label>
+            <input type="number" id="propWall" step="0.5" min="0.5" oninput="updateSelectedProp('wall', Math.max(0.5, parseFloat(this.value)||1))">
+          </div>
+          <div class="form-group" id="grpRot">
+            <label>Drehung (°)</label>
+            <input type="number" id="propRot" step="1" oninput="updateSelectedProp('rot', parseFloat(this.value)||0)">
+          </div>
+
+          <div class="form-group">
+            <label>Querschnitt</label>
+            <input type="text" id="propAreaReadout" readonly style="color:var(--text-muted)">
+          </div>
+          <div class="form-group">
+            <label>Masse</label>
+            <input type="text" id="propMassReadout" readonly style="color:var(--accent); font-weight:700;">
+          </div>
+        </div>
+      </div>
+
+    </aside>
+
+    <!-- MITTE: 2D-CAD CANVAS & ANIMATION -->
+    <main class="center-stage">
+      <div class="canvas-wrap" id="dropZone">
+        <canvas id="cadCanvas"></canvas>
+
+        <!-- Canvas-Toolbar -->
+        <div class="canvas-toolbar">
+          <div class="toolbar-group">
+            <label class="checkbox-row" style="font-size:11px;">
+              <input type="checkbox" id="chkSnap" checked onchange="state.snapEnabled = this.checked">
+              <span>Snap (10 mm)</span>
+            </label>
+            <button id="heatmapBtn" onclick="toggleHeatmap()" title="Zeigt gute und blockierte Montagebereiche für den gesuchten Punkt">
+              🗺️ Heatmap (A suchen)
+            </button>
+            <button onclick="zoomCanvas(1.2)" title="Vergrößern">＋</button>
+            <button onclick="zoomCanvas(1/1.2)" title="Verkleinern">－</button>
+            <button onclick="resetView()" title="Ansicht zentrieren">🎯 Zentrieren</button>
+          </div>
+          <div class="toolbar-group" style="font-variant-numeric:tabular-nums; color:var(--text-muted); font-size:11px;">
+            <span id="coordReadout">X: 0 mm | Y: 0 mm</span>
+          </div>
+        </div>
+
+        <div id="busy">⏳ rechnet …</div>
+
+        <!-- Heatmap-Legende -->
+        <div id="heatmapLegend" class="heatmap-legend">
+          <span id="heatmapLegendTitle" style="font-weight:700; color:#5eead4;">Heatmap Punkt A (Klick setzt A):</span>
+          <span style="color:#4ade80;">■ Sehr gut</span>
+          <span style="color:#facc15;">■ Kompromiss</span>
+          <span style="color:#f87171;">■ Blockiert / unmöglich</span>
+        </div>
+
+        <!-- Polygon-Banner -->
+        <div id="polyBanner" class="poly-banner">
+          <span>⬠ Polygon-Modus: Klicke Punkte • Doppelklick / Enter / grüner Punkt zum Schließen</span>
+          <button onclick="finishPolygon()" class="success" style="padding:3px 8px;">Fertig</button>
+          <button onclick="cancelPolygon()" class="danger" style="padding:3px 8px;">Abbrechen</button>
+        </div>
+      </div>
+
+      <!-- Animationsleiste -->
+      <div class="anim-bar">
+        <button id="playBtn" class="primary" onclick="togglePlay()" style="min-width:94px;">▶ Play</button>
+        <input type="range" id="angleSlider" min="0" max="90" step="0.5" value="0" style="flex:1;" oninput="onAngleSlider(this.value)">
+        <div class="angle-readout" id="angleReadout">0.0°</div>
+        <div style="display:flex; align-items:center; gap:5px; color:var(--text-muted); font-size:11px;">
+          <span>Tempo</span>
+          <select id="speedSelect" style="width:66px;" onchange="state.animSpeed = parseFloat(this.value)">
+            <option value="0.5">0.5×</option>
+            <option value="1" selected>1.0×</option>
+            <option value="2">2.0×</option>
+          </select>
+        </div>
+      </div>
+    </main>
+
+    <!-- RECHTE SPALTE: GASDRUCKFEDER, OPTIMIERER, DIAGRAMM, EMPFEHLUNGEN & SPEZIFIKATION -->
+    <aside class="sidebar-right">
+
+      <!-- Gasdruckfeder & Schwenkbereich -->
+      <div class="section">
+        <div class="section-title"><span>Gasdruckfeder & Schwenkbereich</span></div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Anzahl Federn</label>
+            <select id="spCount" onchange="state.spring.count = parseInt(this.value); updateUI();">
+              <option value="1">1 Feder</option>
+              <option value="2" selected>2 Federn (parallel)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Ausschubkraft F1 (N)</label>
+            <input type="number" id="spF1" step="10" min="20" max="5000" oninput="state.spring.f1 = Math.max(10, parseFloat(this.value)||100); updateUI();">
+          </div>
+          <div class="form-group">
+            <label>Progression (k-Faktor)</label>
+            <input type="number" id="spProg" step="0.05" min="1.05" max="2.0" oninput="state.spring.progression = Math.max(1.05, parseFloat(this.value)||1.25); updateUI();">
+          </div>
+          <div class="form-group">
+            <label>Schwenkbereich α1 .. α2 (°)</label>
+            <div style="display:flex; gap:4px;">
+              <input type="number" id="spStartA" step="5" min="-180" max="180" oninput="onAngleRangeChange()">
+              <input type="number" id="spEndA" step="5" min="-180" max="180" oninput="onAngleRangeChange()">
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Drehpunkt O — X (mm)</label>
+            <input type="number" id="spOx" step="1" oninput="onPivotInput('ox', this.value)">
+          </div>
+          <div class="form-group">
+            <label>Drehpunkt O — Y (mm)</label>
+            <input type="number" id="spOy" step="1" oninput="onPivotInput('oy', this.value)">
+          </div>
+          <div class="form-group full">
+            <label>Temperatur jetzt (°C) — F1 gilt bei 20 °C</label>
+            <input type="number" id="spTemp" step="5" oninput="onSpringNum('temp', this.value)">
+          </div>
+          <div class="form-group">
+            <label>Kältester Tag (°C)</label>
+            <input type="number" id="spTMin" step="5" oninput="onSpringNum('tMin', this.value)">
+          </div>
+          <div class="form-group">
+            <label>Heißester Tag (°C)</label>
+            <input type="number" id="spTMax" step="5" oninput="onSpringNum('tMax', this.value)">
+          </div>
+          <div class="form-group">
+            <label>Gekaufte Feder: Hub (mm)</label>
+            <input type="number" id="spStroke" step="10" min="10" placeholder="frei" oninput="onSpringNum('stroke', this.value, 0, true)">
+          </div>
+          <div class="form-group">
+            <label>Reibung je Feder (N, angenommen)</label>
+            <input type="number" id="spFric" step="5" min="0" oninput="onSpringNum('friction', this.value, 0)">
+          </div>
+          <div class="form-group full">
+            <label>Gekaufte Feder: Länge ausgefahren (mm) — leer = frei</label>
+            <div style="display:flex; gap:5px; align-items:center;">
+              <input type="number" id="spTargetLen" step="10" min="100" max="1500" placeholder="frei (automatisch)" oninput="onTargetLengthChange(this.value)">
+              <button style="padding:5px 8px; white-space:nowrap;" title="Dämpferlänge wieder freigeben" onclick="clearTargetLength()">✕ Frei</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Endlagen-Andruckkräfte & Optimierer -->
+      <div class="section">
+        <div class="section-title"><span>Endlagen-Andruckkräfte (Griff H)</span></div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Endlage 1 (<span id="lblEnd1A">0°</span>) Kraft (kg)</label>
+            <input type="number" id="t1Kg" step="0.5" min="0" value="3.0" oninput="state.targets.target1Kg = Math.max(0, parseFloat(this.value)||0); updateUI();">
+          </div>
+          <div class="form-group">
+            <label>Richtung Endlage 1</label>
+            <select id="t1Dir" onchange="state.targets.target1Dir = parseInt(this.value); updateUI();">
+              <option value="-1" selected>Drückt ZU (−)</option>
+              <option value="1">Drückt AUF (+)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Endlage 2 (<span id="lblEnd2A">90°</span>) Kraft (kg)</label>
+            <input type="number" id="t2Kg" step="0.5" min="0" value="4.0" oninput="state.targets.target2Kg = Math.max(0, parseFloat(this.value)||0); updateUI();">
+          </div>
+          <div class="form-group">
+            <label>Richtung Endlage 2</label>
+            <select id="t2Dir" onchange="state.targets.target2Dir = parseInt(this.value); updateUI();">
+              <option value="1" selected>Drückt AUF (+)</option>
+              <option value="-1">Drückt ZU (−)</option>
+            </select>
+          </div>
+        </div>
+
+        <label class="checkbox-row">
+          <input type="checkbox" id="chkAirA" onchange="onSpringFlag('airA', this.checked)">
+          <span>Punkt A darf in der Luft liegen</span>
+        </label>
+        <label class="checkbox-row">
+          <input type="checkbox" id="chkAirB" onchange="onSpringFlag('airB', this.checked)">
+          <span>Punkt B darf in der Luft liegen</span>
+        </label>
+        <div class="form-group">
+          <label>Max. Abstand zum Bauteil (Konsole, mm)</label>
+          <input type="number" id="spTol" min="0" step="5" oninput="onSpringNum('mountTol', this.value, 0)">
+        </div>
+        <label class="checkbox-row">
+          <input type="checkbox" id="chkColl" onchange="onSpringFlag('collCheck', this.checked)">
+          <span>💥 Kollision mit Fixteilen prüfen</span>
+        </label>
+        <div class="form-group">
+          <label>Scharnierbereich um O ignorieren (Radius mm)</label>
+          <input type="number" id="spHinge" min="0" step="5" oninput="onSpringNum('hingeR', this.value, 0)">
+        </div>
+        <label class="checkbox-row" style="font-size:11px; color:var(--text-muted);">
+          <input type="checkbox" id="chkRespectNoMount" checked onchange="state.respectNoMount = this.checked; invalidateHeatmap(); updateUI();">
+          <span>🚫 Sperrzonen (No-Mount) respektieren</span>
+        </label>
+
+        <div class="form-group" style="margin-top:2px;">
+          <label>Suchmodus (Fixpunkt wählen)</label>
+          <div class="segmented three">
+            <button id="searchFixABtn" onclick="setSearchMode('fixA')">🔒 A fix → B</button>
+            <button id="searchFixBBtn" class="active-search" onclick="setSearchMode('fixB')">🔒 B fix → A</button>
+            <button id="searchBothBtn" onclick="setSearchMode('both')">🧠 A & B frei</button>
+          </div>
+        </div>
+
+        <button id="primaryOptBtn" class="purple" onclick="runPrimaryOptimization()" style="width:100%;">
+          🎯 A & F1 finden (B fix)
+        </button>
+      </div>
+
+      <!-- Einkauf -->
+      <div class="section" style="border-color: rgba(34, 197, 94, 0.5);">
+        <div class="section-title"><span style="color:#86efac;">🛒 Was soll ich kaufen?</span></div>
+        <button class="success" onclick="findShopSprings()">Passende Feder finden</button>
+        <div class="form-group">
+          <label>Oder ein Angebot prüfen (Text von Amazon einfügen)</label>
+          <input type="text" id="offerText" placeholder="Gasdruckfeder 300 mm 400 N, 110 mm Hub" onkeydown="if (event.key === 'Enter') checkOffer()">
+        </div>
+        <button onclick="checkOffer()">Angebot prüfen</button>
+        <div id="shopList" style="display:flex; flex-direction:column; gap:6px;"></div>
+      </div>
+
+      <!-- Live-Auswertung -->
+      <div class="section">
+        <div class="section-title"><span>Live-Auswertung</span></div>
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">Klappenmasse</div>
+            <div class="kpi-val" id="kpiMass">0.00 kg</div>
+            <div class="kpi-sub" id="kpiCog">S: (0 / 0) mm</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Aktuelle Kraft an H</div>
+            <div class="kpi-val" id="kpiForceH">0.0 kg</div>
+            <div class="kpi-sub" id="kpiForceHSub">0 N (neutral)</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Federlänge min / max</div>
+            <div class="kpi-val" id="kpiLen">0 / 0 mm</div>
+            <div class="kpi-sub" id="kpiStroke">Hub: 0 mm</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Übertotpunkt (Kippwinkel)</div>
+            <div class="kpi-val" id="kpiTipping">—</div>
+            <div class="kpi-sub" id="kpiEndForces">E1: 0 | E2: 0 kg</div>
+          </div>
+        </div>
+        <div id="plausibilityList" style="display:flex; flex-direction:column; gap:4px;"></div>
+      </div>
+
+      <!-- Kraft-Winkel-Diagramm -->
+      <div class="section">
+        <div class="section-title"><span>Handkraft-Verlauf am Griff H (kg)</span></div>
+        <div class="chart-box">
+          <canvas id="forceChart"></canvas>
+          <div class="chart-legend">
+            <div class="legend-item"><span class="legend-dot" style="background:#22c55e"></span> Drückt AUF (+)</div>
+            <div class="legend-item"><span class="legend-dot" style="background:#f59e0b"></span> Drückt ZU (−)</div>
+            <div class="legend-item"><span class="legend-dot" style="background:#d946ef"></span> Soll-Endlagen</div>
+            <div class="legend-item"><span class="legend-dot" style="background:rgba(239,68,68,0.65)"></span> Kollision</div>
+            <div class="legend-item"><span class="legend-dot" style="background:#60a5fa"></span> kalt (gestrichelt)</div>
+            <div class="legend-item"><span class="legend-dot" style="background:#f87171"></span> warm (gestrichelt)</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Montage-Vorschläge & Empfehlungen -->
+      <div class="section">
+        <div class="section-title">
+          <span>💡 Montage-Vorschläge & Empfehlungen</span>
+          <button style="padding:2px 7px; font-size:10px;" onclick="refreshRecommendations(true)">Aktualisieren</button>
+        </div>
+        <div id="recVariantsList" style="display:flex; flex-direction:column; gap:6px;"></div>
+        <div id="recTipsList" style="display:flex; flex-direction:column; gap:5px; margin-top:2px;"></div>
+      </div>
+
+      <!-- Gasdruckfeder-Spezifikation (Bestelldaten) -->
+      <div class="section" style="border-color: rgba(56, 189, 248, 0.45);">
+        <div class="section-title">
+          <span style="color:var(--accent);">📋 Gasdruckfeder-Spezifikation</span>
+          <button class="primary" style="padding:2px 8px; font-size:10px;" onclick="copySpecSheet()">📋 Kopieren</button>
+        </div>
+        <div id="specSheetBox" class="spec-table"></div>
+        <div id="specSheetNote" class="spec-note"></div>
+      </div>
+
+    </aside>
+  </div>
+
+  <!-- Toast-Benachrichtigung -->
+  <div id="toast"></div>
+
+  <script>
+    // =========================================================================
+    // 1. KONSTANTEN & WERKSTOFF-BIBLIOTHEK
+    // =========================================================================
+    const G = 9.81;
+    const DEG2RAD = Math.PI / 180;
+    const STORAGE_KEY = 'gasdruckfeder_cad_v6';
+
+    const ALL_MATERIALS = [
+      { id: 'steel', name: 'Stahl (S235)', density: 7850, color: '#64748b' },
+      { id: 'stainless', name: 'Edelstahl (V2A)', density: 7900, color: '#94a3b8' },
+      { id: 'alu', name: 'Aluminium', density: 2700, color: '#cbd5e1' },
+      { id: 'copper', name: 'Kupfer', density: 8960, color: '#d97706' },
+      { id: 'spruce', name: 'Fichte / Tanne', density: 470, color: '#d6a76c' },
+      { id: 'birch_mp', name: 'Multiplex / Birke', density: 680, color: '#c89b6e' },
+      { id: 'osb', name: 'OSB-Platte', density: 630, color: '#c29b61' },
+      { id: 'mdf', name: 'MDF-Platte', density: 750, color: '#b08968' },
+      { id: 'acryl', name: 'Acrylglas (PMMA)', density: 1190, color: '#7dd3fc' },
+      { id: 'pc', name: 'Polycarbonat (PC)', density: 1200, color: '#a5f3fc' },
+      { id: 'pvc', name: 'PVC hart', density: 1380, color: '#e2e8f0' },
+      { id: 'glass', name: 'Glas (ESG)', density: 2500, color: '#bae6fd' },
+      { id: 'eps', name: 'Styropor (EPS)', density: 25, color: '#f8fafc' },
+      { id: 'xps', name: 'XPS-Hartschaum', density: 35, color: '#93c5fd' },
+      { id: 'pu', name: 'PU-Schaum', density: 42, color: '#fef08a' },
+      { id: 'sandwich_tor', name: 'Torblatt-Sandwich 40mm (Stahl/EPS)', density: 307, color: '#cbd5e1' },
+      { id: 'alu_dibond', name: 'Alu-Verbundplatte (Dibond)', density: 1450, color: '#94a3b8' },
+      { id: 'composite_custom', name: '⚙️ Eigener Verbund (3-Schicht)', density: 307, color: '#cbd5e1' },
+      { id: 'custom', name: '✏️ Benutzerdefinierte Dichte', density: 1000, color: '#38bdf8' }
+    ];
+
+    const BASE_MATERIALS = ALL_MATERIALS.filter(m => m.id !== 'composite_custom' && m.id !== 'custom');
+
+    const SHAPE_NAMES = {
+      rect: 'Rechteck',
+      hollow: 'Hohlprofil',
+      circle: 'Kreis',
+      triangle: 'Dreieck',
+      polygon: 'Polygon'
+    };
+
+    // =========================================================================
+    // 2. ZENTRALER ZUSTAND (STATE)
+    // =========================================================================
+    const state = {
+      parts: [],
+      selectedPartId: null,
+      nextId: 1,
+      targetRole: 'flap',   // 'flap' | 'fixed' | 'nomount'
+      searchMode: 'fixB',   // 'fixA' | 'fixB' | 'both'
+      respectNoMount: true,
+      snapEnabled: true,
+      snapSize: 10,
+      angle: 0,
+      isPlaying: false,
+      animDir: 1,
+      animSpeed: 1.0,
+      spaceDown: false,
+      spring: {
+        ax: -55, ay: -195,
+        bx: 230, by: -20,
+        hx: 800, hy: 20,
+        ox: 0, oy: 0,
+        temp: 20, tMin: -20, tMax: 35,
+        airA: true, airB: false, mountTol: 30,
+        collCheck: true, hingeR: 50,
+        stroke: null, friction: 30,
+        count: 2,
+        f1: 350,
+        progression: 1.25,
+        startAngle: 0,
+        endAngle: 90,
+        targetLength: null
+      },
+      targets: {
+        target1Kg: 3.0, target1Dir: -1,
+        target2Kg: 4.0, target2Dir: 1
+      },
+      view: {
+        offsetX: 280,
+        offsetY: 360,
+        zoom: 0.48
+      },
+      polyMode: false,
+      polyDraft: [],
+      mouseWorld: { x: 0, y: 0 },
+      dragMode: null,
+      dragStartScreen: { x: 0, y: 0 },
+      dragStartData: null,
+      resizeHandle: null,
+      polyVertexIdx: -1,
+      showHeatmap: false,
+      heatmapData: null,
+      recommendations: [],
+      calc: null,
+      lastSpecText: ''
+    };
+
+    // =========================================================================
+    // 3. CANVAS & SCHRAFFUR-MUSTER
+    // =========================================================================
+    const cadCanvas = document.getElementById('cadCanvas');
+    const ctx = cadCanvas.getContext('2d');
+    const chartCanvas = document.getElementById('forceChart');
+    const chartCtx = chartCanvas.getContext('2d');
+
+    let hatchPattern = null;
+    let noMountHatchPattern = null;
+
+    function createPatterns() {
+      const p1 = document.createElement('canvas');
+      p1.width = 12; p1.height = 12;
+      const c1 = p1.getContext('2d');
+      c1.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+      c1.lineWidth = 1.2;
+      c1.beginPath(); c1.moveTo(-2, 14); c1.lineTo(14, -2); c1.stroke();
+      hatchPattern = ctx.createPattern(p1, 'repeat');
+
+      const p2 = document.createElement('canvas');
+      p2.width = 14; p2.height = 14;
+      const c2 = p2.getContext('2d');
+      c2.strokeStyle = 'rgba(239, 68, 68, 0.55)';
+      c2.lineWidth = 2.2;
+      c2.beginPath(); c2.moveTo(-2, 16); c2.lineTo(16, -2); c2.stroke();
+      noMountHatchPattern = ctx.createPattern(p2, 'repeat');
+    }
+
+    function resizeCanvases() {
+      const dpr = window.devicePixelRatio || 1;
+      const r1 = cadCanvas.parentElement.getBoundingClientRect();
+      cadCanvas.width = Math.max(100, Math.floor(r1.width * dpr));
+      cadCanvas.height = Math.max(100, Math.floor(r1.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const r2 = chartCanvas.getBoundingClientRect();
+      chartCanvas.width = Math.max(100, Math.floor(r2.width * dpr));
+      chartCanvas.height = Math.max(100, Math.floor(r2.height * dpr));
+      chartCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      drawCAD();
+      drawChart();
+    }
+
+    // =========================================================================
+    // 4. GEOMETRIE, KOORDINATEN & KOLLISIONSHILFEN
+    // =========================================================================
+    function snapVal(v) {
+      return state.snapEnabled ? Math.round(v / state.snapSize) * state.snapSize : Math.round(v * 10) / 10;
+    }
+
+    function worldToScreen(wx, wy) {
+      return {
+        x: state.view.offsetX + wx * state.view.zoom,
+        y: state.view.offsetY - wy * state.view.zoom
+      };
+    }
+
+    function screenToWorld(sx, sy) {
+      return {
+        x: (sx - state.view.offsetX) / state.view.zoom,
+        y: (state.view.offsetY - sy) / state.view.zoom
+      };
+    }
+
+    // Drehung um den Drehpunkt O. "Lokale" Koordinaten = Lage bei 0°.
+    function localToWorld(lx, ly, angleDeg) {
+      const r = angleDeg * DEG2RAD;
+      const c = Math.cos(r), s = Math.sin(r);
+      const { ox, oy } = state.spring;
+      const dx = lx - ox, dy = ly - oy;
+      return { x: ox + dx * c - dy * s, y: oy + dx * s + dy * c };
+    }
+
+    function worldToLocal(wx, wy, angleDeg) {
+      return localToWorld(wx, wy, -angleDeg);
+    }
+
+    function getPartRole(p) {
+      return p.role || (p.isFixed ? 'fixed' : 'flap');
+    }
+
+    function normalizeNoMountProps(p) {
+      if (p.blockA === undefined) p.blockA = true;
+      if (p.blockB === undefined) p.blockB = true;
+      if (p.blockRod === undefined) p.blockRod = (p.checkRod !== undefined ? p.checkRod : true);
+      if (p.margin === undefined) p.margin = 12;
+      if (p.attachToFlap === undefined) p.attachToFlap = false;
+    }
+
+    function getNoMountBadgeText(p) {
+      normalizeNoMountProps(p);
+      const flags = [];
+      if (p.blockA) flags.push('A');
+      if (p.blockB) flags.push('B');
+      if (p.blockRod) flags.push('Stange');
+      if (flags.length === 0) return '🚫 inaktiv';
+      if (flags.length === 1) return `🚫 nur ${flags[0]}`;
+      return `🚫 ${flags.join(' · ')}`;
+    }
+
+    function isPartWorldFixed(p) {
+      const r = getPartRole(p);
+      if (r === 'fixed') return true;
+      if (r === 'nomount') return !p.attachToFlap;
+      return false;
+    }
+
+    function pointInPolygon(pt, pts) {
+      let inside = false;
+      for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+        const xi = pts[i].x, yi = pts[i].y;
+        const xj = pts[j].x, yj = pts[j].y;
+        const intersect = ((yi > pt.y) !== (yj > pt.y)) &&
+          (pt.x < (xj - xi) * (pt.y - yi) / ((yj - yi) || 1e-9) + xi);
+        if (intersect) inside = !inside;
+      }
+      return inside;
+    }
+
+    function distPointToSegment(px, py, x1, y1, x2, y2) {
+      const dx = x2 - x1, dy = y2 - y1;
+      const len2 = dx * dx + dy * dy;
+      if (len2 < 1e-9) return Math.hypot(px - x1, py - y1);
+      const t = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / len2));
+      return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+    }
+
+    function segmentsIntersect(ax, ay, bx, by, cx, cy, dx, dy) {
+      const ccw = (p1x, p1y, p2x, p2y, p3x, p3y) => (p3y - p1y) * (p2x - p1x) > (p2y - p1y) * (p3x - p1x);
+      return (ccw(ax, ay, cx, cy, dx, dy) !== ccw(bx, by, cx, cy, dx, dy)) &&
+             (ccw(ax, ay, bx, by, cx, cy) !== ccw(ax, ay, bx, by, dx, dy));
+    }
+
+    function distSegmentToSegment(ax, ay, bx, by, cx, cy, dx, dy) {
+      if (segmentsIntersect(ax, ay, bx, by, cx, cy, dx, dy)) return 0;
+      return Math.min(
+        distPointToSegment(ax, ay, cx, cy, dx, dy),
+        distPointToSegment(bx, by, cx, cy, dx, dy),
+        distPointToSegment(cx, cy, ax, ay, bx, by),
+        distPointToSegment(dx, dy, ax, ay, bx, by)
+      );
+    }
+
+    function getPartWorldShape(p, angleDeg) {
+      const worldFixed = isPartWorldFixed(p);
+      const toW = (lx, ly) => worldFixed ? { x: lx, y: ly } : localToWorld(lx, ly, angleDeg);
+
+      if (p.type === 'circle') {
+        const c = toW(p.x, p.y);
+        return { type: 'circle', cx: c.x, cy: c.y, r: Math.max(1, p.w / 2) };
+      }
+
+      let localPts = [];
+      if (p.type === 'polygon') {
+        localPts = p.points || [];
+      } else {
+        const hw = p.w / 2, hh = p.h / 2;
+        const rad = (p.rot || 0) * DEG2RAD;
+        const c = Math.cos(rad), s = Math.sin(rad);
+        const raw = p.type === 'triangle'
+          ? [{ x: -hw, y: -hh }, { x: hw, y: -hh }, { x: 0, y: hh }]
+          : [{ x: -hw, y: -hh }, { x: hw, y: -hh }, { x: hw, y: hh }, { x: -hw, y: hh }];
+        localPts = raw.map(pt => ({
+          x: p.x + pt.x * c - pt.y * s,
+          y: p.y + pt.x * s + pt.y * c
+        }));
+      }
+      return { type: 'poly', pts: localPts.map(pt => toW(pt.x, pt.y)) };
+    }
+
+    function pointInWorldShape(wx, wy, shape, margin = 0) {
+      if (shape.type === 'circle') {
+        return Math.hypot(wx - shape.cx, wy - shape.cy) <= shape.r + margin;
+      }
+      const pts = shape.pts;
+      if (pts.length < 3) return false;
+      if (pointInPolygon({ x: wx, y: wy }, pts)) return true;
+      if (margin > 0) {
+        for (let i = 0; i < pts.length; i++) {
+          const a = pts[i], b = pts[(i + 1) % pts.length];
+          if (distPointToSegment(wx, wy, a.x, a.y, b.x, b.y) <= margin) return true;
+        }
+      }
+      return false;
+    }
+
+    function segmentIntersectsWorldShape(x1, y1, x2, y2, shape, margin = 0) {
+      if (shape.type === 'circle') {
+        return distPointToSegment(shape.cx, shape.cy, x1, y1, x2, y2) <= shape.r + margin;
+      }
+      const pts = shape.pts;
+      if (pts.length < 3) return false;
+      if (pointInPolygon({ x: x1, y: y1 }, pts) || pointInPolygon({ x: x2, y: y2 }, pts)) return true;
+      for (let i = 0; i < pts.length; i++) {
+        const a = pts[i], b = pts[(i + 1) % pts.length];
+        if (distSegmentToSegment(x1, y1, x2, y2, a.x, a.y, b.x, b.y) <= margin) return true;
+      }
+      return false;
+    }
+
+    // Gasdruck ist proportional zur absoluten Temperatur; F1 gilt bei 20 °C
+    function tempFactor(t) {
+      return (273.15 + t) / 293.15;
+    }
+
+    // Gekaufte Feder, falls Länge und Hub bekannt sind
+    function realSpring() {
+      const { targetLength: len, stroke } = state.spring;
+      return len > 0 && stroke > 0 ? { len, stroke } : null;
+    }
+
+    // Kraftanstieg beim Einfahren: auf die echte Feder bezogen, sonst auf den Schwenkweg
+    function progAt(len, k, lMax, swing) {
+      const real = realSpring();
+      const x = real ? (real.len - len) / real.stroke : (lMax - len) / swing;
+      return 1 + (k - 1) * Math.max(0, Math.min(1, x));
+    }
+
+    // ---------------- Kollision mit Fixteilen ----------------
+    function getObstacles() {
+      return state.parts
+        .filter(p => getPartRole(p) === 'fixed' && !p.hidden && p.collide !== false)
+        .map(p => ({ id: p.id, name: p.name, shape: getPartWorldShape(p, 0) }));
+    }
+
+    // Feder gegen ein Fixteil. Sitzt ein Anlenkpunkt im/am Teil, darf die Feder dort austreten.
+    function springHitsShape(ax, ay, bx, by, shape) {
+      const inside = t => pointInWorldShape(ax + (bx - ax) * t, ay + (by - ay) * t, shape, 10);
+      let t0 = 0, t1 = 1;
+      while (t0 < 1 && inside(t0)) t0 += 0.02;
+      while (t1 > t0 && inside(t1)) t1 -= 0.02;
+      if (t0 >= t1) return false;
+      return segmentIntersectsWorldShape(ax + (bx - ax) * t0, ay + (by - ay) * t0,
+        ax + (bx - ax) * t1, ay + (by - ay) * t1, shape, 8);
+    }
+
+    function outlinePoints(shape) {
+      const pts = shape.type === 'circle'
+        ? Array.from({ length: 36 }, (_, i) => ({ x: shape.cx + shape.r * Math.cos(i * Math.PI / 18), y: shape.cy + shape.r * Math.sin(i * Math.PI / 18) }))
+        : shape.pts;
+      const out = [];
+      for (let i = 0; i < pts.length; i++) {
+        const a = pts[i], b = pts[(i + 1) % pts.length];
+        const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 8));
+        for (let k = 0; k < n; k++) out.push({ x: a.x + (b.x - a.x) * k / n, y: a.y + (b.y - a.y) * k / n });
+      }
+      return out;
+    }
+
+    // true, wenn q mehr als 2 mm tief in der Form liegt
+    function deepInside(q, shape) {
+      if (shape.type === 'circle') return Math.hypot(q.x - shape.cx, q.y - shape.cy) < shape.r - 2;
+      const pts = shape.pts;
+      if (pts.length < 3 || !pointInPolygon(q, pts)) return false;
+      for (let i = 0; i < pts.length; i++) {
+        const a = pts[i], b = pts[(i + 1) % pts.length];
+        if (distPointToSegment(q.x, q.y, a.x, a.y, b.x, b.y) <= 2) return false;
+      }
+      return true;
+    }
+
+    // Klappenteile gegen Fixteile bei einem Winkel. Der Scharnierbereich um O wird ignoriert.
+    function flapHitsAt(angle, obstacles) {
+      const { ox, oy, hingeR } = state.spring;
+      const free = q => Math.hypot(q.x - ox, q.y - oy) > hingeR;
+      const hits = [];
+      const flaps = state.parts.filter(p => getPartRole(p) === 'flap' && !p.hidden && p.collide !== false);
+      for (const f of flaps) {
+        const fs = getPartWorldShape(f, angle);
+        const fp = outlinePoints(fs);
+        for (const o of obstacles) {
+          if (fp.some(q => free(q) && deepInside(q, o.shape)) ||
+              outlinePoints(o.shape).some(q => free(q) && deepInside(q, fs))) {
+            hits.push({ angle, flapId: f.id, flapName: f.name, fixId: o.id, fixName: o.name });
+          }
+        }
+      }
+      return hits;
+    }
+
+    // Liegt der Punkt (bei 0°) auf bzw. nahe an einem Teil der Rolle?
+    function onPart(x, y, role) {
+      return state.parts.some(p => getPartRole(p) === role && !p.hidden &&
+        pointInWorldShape(x, y, getPartWorldShape(p, 0), state.spring.mountTol));
+    }
+
+    // =========================================================================
+    // 5. PHYSIK-ENGINE & KINEMATIK
+    // =========================================================================
+    function calcPartPhysics(p) {
+      let area = 0, cx = p.x || 0, cy = p.y || 0;
+
+      if (p.type === 'polygon' && p.points && p.points.length >= 3) {
+        let a2 = 0, sx = 0, sy = 0;
+        const pts = p.points;
+        for (let i = 0; i < pts.length; i++) {
+          const p0 = pts[i], p1 = pts[(i + 1) % pts.length];
+          const cross = p0.x * p1.y - p1.x * p0.y;
+          a2 += cross;
+          sx += (p0.x + p1.x) * cross;
+          sy += (p0.y + p1.y) * cross;
+        }
+        area = Math.abs(a2) / 2;
+        if (Math.abs(a2) > 1e-6) {
+          cx = sx / (3 * a2);
+          cy = sy / (3 * a2);
+        } else {
+          cx = pts.reduce((s, v) => s + v.x, 0) / pts.length;
+          cy = pts.reduce((s, v) => s + v.y, 0) / pts.length;
+        }
+      } else if (p.type === 'rect') {
+        area = p.w * p.h;
+      } else if (p.type === 'hollow') {
+        const wIn = Math.max(0, p.w - 2 * (p.wall || 4));
+        const hIn = Math.max(0, p.h - 2 * (p.wall || 4));
+        area = Math.max(0, p.w * p.h - wIn * hIn);
+      } else if (p.type === 'circle') {
+        area = Math.PI * (p.w / 2) * (p.w / 2);
+      } else if (p.type === 'triangle') {
+        area = 0.5 * p.w * p.h;
+        const rad = (p.rot || 0) * DEG2RAD;
+        const dy = -p.h / 6;
+        cx = p.x - dy * Math.sin(rad);
+        cy = p.y + dy * Math.cos(rad);
+      }
+
+      const volM3 = (area * (p.depth || 1000)) / 1e9;
+      let massKg = volM3 * (p.density || 0);
+      if (p.materialId === 'composite_custom' && p.sandwich && p.type === 'rect') {
+        // Flächengewicht der Schichten mal Plattenfläche (die dünne Seite ist die Dicke)
+        let kgPerM2 = 0;
+        p.sandwich.forEach(l => {
+          const m = BASE_MATERIALS.find(x => x.id === l.matId) || BASE_MATERIALS[0];
+          kgPerM2 += (l.t / 1000) * m.density;
+        });
+        massKg = kgPerM2 * (Math.max(p.w, p.h) / 1000) * ((p.depth || 1000) / 1000);
+        p.density = Math.round(kgPerM2 / (Math.min(p.w, p.h) / 1000));
+      }
+      return { area, cx, cy, massKg };
+    }
+
+    function evaluateKinematics(ax, ay, bx, by, f1, count, progK, startA, endA, totalMass, cogLocal, hx, hy, noMountParts = [], stepsOverride = null) {
+      const steps = stepsOverride || Math.max(40, Math.round(Math.abs(endA - startA)));
+      const dirOpen = endA >= startA ? 1 : -1;
+      const { ox, oy } = state.spring;
+      const rHandleM = Math.max(0.05, Math.hypot(hx - ox, hy - oy) / 1000);
+
+      const aViolations = [];
+      const collidingPartIds = new Set();
+      let bFirstCollision = null;
+      let rodFirstCollision = null;
+
+      noMountParts.forEach(nm => {
+        normalizeNoMountProps(nm);
+        if (nm.blockA && isPartWorldFixed(nm)) {
+          const sh = getPartWorldShape(nm, 0);
+          if (pointInWorldShape(ax, ay, sh, nm.margin)) {
+            aViolations.push(nm);
+            collidingPartIds.add(nm.id);
+          }
+        }
+      });
+
+      let lMin = Infinity, lMax = -Infinity;
+      const raw = [];
+      const obstacles = state.spring.collCheck ? (state.obstacles || []) : [];
+      let springFirstHit = null;
+
+      for (let i = 0; i <= steps; i++) {
+        const a = startA + (endA - startA) * (i / steps);
+        const bw = localToWorld(bx, by, a);
+        const len = Math.hypot(bw.x - ax, bw.y - ay);
+        if (len < lMin) lMin = len;
+        if (len > lMax) lMax = len;
+        const leverArm = len > 1e-4 ? ((ax - ox) * (bw.y - oy) - (ay - oy) * (bw.x - ox)) / len : 0;
+        const cogW = localToWorld(cogLocal.x, cogLocal.y, a);
+        const mGrav = -totalMass * G * ((cogW.x - ox) / 1000);
+
+        let hasCollision = aViolations.length > 0;
+        for (const nm of noMountParts) {
+          const sh = getPartWorldShape(nm, a);
+          const m = nm.margin || 0;
+          if (nm.blockA && !isPartWorldFixed(nm) && pointInWorldShape(ax, ay, sh, m)) {
+            hasCollision = true;
+            collidingPartIds.add(nm.id);
+            if (!aViolations.includes(nm)) aViolations.push(nm);
+          }
+          if (nm.blockB && pointInWorldShape(bw.x, bw.y, sh, m)) {
+            hasCollision = true;
+            collidingPartIds.add(nm.id);
+            if (!bFirstCollision) bFirstCollision = { angle: a, name: nm.name };
+          }
+          if (nm.blockRod && segmentIntersectsWorldShape(ax, ay, bw.x, bw.y, sh, m)) {
+            hasCollision = true;
+            collidingPartIds.add(nm.id);
+            if (!rodFirstCollision) rodFirstCollision = { angle: a, name: nm.name };
+          }
+        }
+
+        for (const o of obstacles) {
+          if (springHitsShape(ax, ay, bw.x, bw.y, o.shape)) {
+            hasCollision = true;
+            if (!springFirstHit) springFirstHit = { angle: a, name: o.name, id: o.id };
+          }
+        }
+
+        raw.push({ angle: a, bw, len, leverArm, cogW, mGrav, hasCollision });
+      }
+
+      const stroke = Math.max(1, lMax - lMin);
+      const minRequiredLMin = 0.56 * lMax + 25;
+      const real = realSpring();
+      const hubFeasible = real
+        ? lMax <= real.len + 2 && lMin >= real.len - real.stroke + 3
+        : lMin >= minRequiredLMin && stroke >= 20 && lMin >= 85 && lMax <= 1450;
+
+      let tippingAngle = null;
+      let maxAbsForceKg = 0;
+
+      const samples = raw.map(s => {
+        const progFactor = progAt(s.len, progK, lMax, stroke);
+        const springF = f1 * progFactor * tempFactor(state.spring.temp);
+        const mSpring = count * springF * (s.leverArm / 1000);
+        const mNet = s.mGrav + mSpring;
+        const mOpen = mNet * dirOpen;
+        const selfForceKg = (mOpen / rHandleM) / G;
+        if (Math.abs(selfForceKg) > maxAbsForceKg) maxAbsForceKg = Math.abs(selfForceKg);
+        return { ...s, progFactor, springF, mSpring, mNet, mOpen, selfForceKg };
+      });
+
+      for (let i = 1; i < samples.length; i++) {
+        const prev = samples[i - 1], curr = samples[i];
+        if ((prev.selfForceKg <= 0 && curr.selfForceKg >= 0) || (prev.selfForceKg >= 0 && curr.selfForceKg <= 0)) {
+          const denom = curr.selfForceKg - prev.selfForceKg;
+          const t = Math.abs(denom) > 1e-6 ? -prev.selfForceKg / denom : 0.5;
+          tippingAngle = prev.angle + t * (curr.angle - prev.angle);
+          break;
+        }
+      }
+
+      return {
+        samples, lMin, lMax, stroke, minRequiredLMin, hubFeasible,
+        f2: f1 * progK, rHandleM, dirOpen, tippingAngle, maxAbsForceKg,
+        end1: samples[0], end2: samples[samples.length - 1],
+        aViolations, bFirstCollision, rodFirstCollision, collidingPartIds,
+        hasNoMountCollision: collidingPartIds.size > 0, springFirstHit
+      };
+    }
+
+    function runPhysics() {
+      let totalMass = 0, sumMX = 0, sumMY = 0, flapCount = 0;
+      const noMountParts = [];
+
+      state.parts.forEach(p => {
+        const role = getPartRole(p);
+        p.role = role;
+        if (role === 'nomount') normalizeNoMountProps(p);
+        const phys = calcPartPhysics(p);
+        p._area = phys.area; p._mass = phys.massKg; p._cx = phys.cx; p._cy = phys.cy;
+        if (role === 'flap' && !p.hidden) {
+          flapCount++;
+          totalMass += phys.massKg;
+          sumMX += phys.massKg * phys.cx;
+          sumMY += phys.massKg * phys.cy;
+        } else if (role === 'nomount' && !p.hidden) {
+          noMountParts.push(p);
+        }
+      });
+
+      const cogLocal = totalMass > 0 ? { x: sumMX / totalMass, y: sumMY / totalMass } : { x: 0, y: 0 };
+      const sp = state.spring;
+      state.obstacles = getObstacles();
+
+      const kin = evaluateKinematics(
+        sp.ax, sp.ay, sp.bx, sp.by, sp.f1, sp.count, sp.progression,
+        sp.startAngle, sp.endAngle, totalMass, cogLocal, sp.hx, sp.hy,
+        noMountParts
+      );
+
+      const curBw = localToWorld(sp.bx, sp.by, state.angle);
+      const curHw = localToWorld(sp.hx, sp.hy, state.angle);
+      const curCogW = localToWorld(cogLocal.x, cogLocal.y, state.angle);
+      const curLen = Math.hypot(curBw.x - sp.ax, curBw.y - sp.ay);
+      const curLeverArm = curLen > 1e-4 ? ((sp.ax - sp.ox) * (curBw.y - sp.oy) - (sp.ay - sp.oy) * (curBw.x - sp.ox)) / curLen : 0;
+      const curProg = progAt(curLen, sp.progression, kin.lMax, kin.stroke);
+      const curSpringF = sp.f1 * curProg * tempFactor(sp.temp);
+      const curMGrav = -totalMass * G * ((curCogW.x - sp.ox) / 1000);
+      const curMSpring = sp.count * curSpringF * (curLeverArm / 1000);
+      const curMOpen = (curMGrav + curMSpring) * kin.dirOpen;
+      const curSelfForceKg = (curMOpen / kin.rHandleM) / G;
+
+      let curAColl = false, curBColl = false, curRodColl = false;
+      for (const nm of noMountParts) {
+        const sh = getPartWorldShape(nm, state.angle);
+        const m = nm.margin || 0;
+        if (nm.blockA && pointInWorldShape(sp.ax, sp.ay, sh, m)) curAColl = true;
+        if (nm.blockB && pointInWorldShape(curBw.x, curBw.y, sh, m)) curBColl = true;
+        if (nm.blockRod && segmentIntersectsWorldShape(sp.ax, sp.ay, curBw.x, curBw.y, sh, m)) curRodColl = true;
+      }
+
+      // Klappe gegen Fixteile über den ganzen Schwenkbereich (nur bei Änderungen neu)
+      let flapHits = [], curHits = [];
+      if (sp.collCheck) {
+        const key = JSON.stringify([state.parts, sp.ox, sp.oy, sp.hingeR, sp.startAngle, sp.endAngle], (k, v) => k[0] === '_' ? undefined : v);
+        if (key !== state.hitKey) {
+          state.hitKey = key;
+          const n = Math.max(1, Math.ceil(Math.abs(sp.endAngle - sp.startAngle) / 2));
+          state.hitCache = [];
+          for (let i = 0; i <= n; i++) state.hitCache.push(...flapHitsAt(sp.startAngle + (sp.endAngle - sp.startAngle) * i / n, state.obstacles));
+        }
+        flapHits = state.hitCache;
+        curHits = flapHitsAt(state.angle, state.obstacles);
+        for (const o of state.obstacles) {
+          if (springHitsShape(sp.ax, sp.ay, curBw.x, curBw.y, o.shape)) { curRodColl = true; curHits.push({ fixId: o.id }); }
+        }
+      }
+
+      state.calc = {
+        flapHits, curHits,
+        flapCount, totalMass, cogLocal, noMountParts, ...kin,
+        current: {
+          bw: curBw, hw: curHw, cogW: curCogW, len: curLen,
+          leverArm: curLeverArm, springF: curSpringF,
+          mGrav: curMGrav, mSpring: curMSpring, mOpen: curMOpen,
+          selfForceKg: curSelfForceKg,
+          aColl: curAColl, bColl: curBColl, rodColl: curRodColl
+        }
+      };
+    }
+
+    // =========================================================================
+    // 6. OPTIMIERER, HEATMAP & EMPFEHLUNGS-ASSISTENT
+    // =========================================================================
+    function getTargetForcesKg() {
+      return {
+        t1: state.targets.target1Kg * state.targets.target1Dir,
+        t2: state.targets.target2Kg * state.targets.target2Dir
+      };
+    }
+
+    function solveBestF1ForKin(kin, t1Kg, t2Kg, count) {
+      const m1Target = t1Kg * G * kin.rHandleM;
+      const m2Target = t2Kg * G * kin.rHandleM;
+      const tf = tempFactor(state.spring.temp);
+      const c1 = tf * count * kin.end1.progFactor * (kin.end1.leverArm / 1000) * kin.dirOpen;
+      const c2 = tf * count * kin.end2.progFactor * (kin.end2.leverArm / 1000) * kin.dirOpen;
+      const b1 = m1Target - kin.end1.mGrav * kin.dirOpen;
+      const b2 = m2Target - kin.end2.mGrav * kin.dirOpen;
+      const denom = c1 * c1 + c2 * c2;
+      if (denom < 1e-8) return 200;
+      const f1 = (c1 * b1 + c2 * b2) / denom;
+      return Math.max(20, Math.min(3000, Math.round(f1 / 5) * 5));
+    }
+
+    function scoreCandidate(ax, ay, bx, by, count, noMountParts, steps = 18, chk = {}) {
+      if (chk.A && !state.spring.airA && !onPart(ax, ay, 'fixed')) return null;
+      if (chk.B && !state.spring.airB && !onPart(bx, by, 'flap')) return null;
+      const sp = state.spring;
+      if (Math.hypot(ax - sp.ox, ay - sp.oy) < 35 || Math.hypot(bx - sp.ox, by - sp.oy) < 40) return null;
+      const { t1, t2 } = getTargetForcesKg();
+
+      const kin0 = evaluateKinematics(
+        ax, ay, bx, by, 100, count, sp.progression,
+        sp.startAngle, sp.endAngle, state.calc.totalMass, state.calc.cogLocal, sp.hx, sp.hy,
+        noMountParts, steps
+      );
+      if (kin0.hasNoMountCollision || kin0.springFirstHit) return null;
+      if (!kin0.hubFeasible) return null;
+
+      const targetLen = sp.targetLength;
+      if (targetLen && targetLen > 0 && !realSpring()) {
+        const minLMinTarget = 0.56 * targetLen + 25;
+        if (kin0.lMax > targetLen + 6) return null;
+        if (kin0.lMax < targetLen * 0.72) return null;
+        if (kin0.lMin < minLMinTarget - 4) return null;
+      }
+
+      const f1 = solveBestF1ForKin(kin0, t1, t2, count);
+      const kin = evaluateKinematics(
+        ax, ay, bx, by, f1, count, sp.progression,
+        sp.startAngle, sp.endAngle, state.calc.totalMass, state.calc.cogLocal, sp.hx, sp.hy,
+        noMountParts, steps
+      );
+
+      const err1 = Math.abs(kin.end1.selfForceKg - t1);
+      const err2 = Math.abs(kin.end2.selfForceKg - t2);
+      let cost = err1 * err1 + err2 * err2;
+      const signWrong1 = (t1 < -0.1 && kin.end1.selfForceKg >= 0) || (t1 > 0.1 && kin.end1.selfForceKg <= 0);
+      const signWrong2 = (t2 < -0.1 && kin.end2.selfForceKg >= 0) || (t2 > 0.1 && kin.end2.selfForceKg <= 0);
+      if (signWrong1) cost += 35;
+      if (signWrong2) cost += 35;
+      if (targetLen && targetLen > 0) {
+        const lenDiff = kin.lMax - targetLen;
+        if (lenDiff > 0) cost += lenDiff * lenDiff * 0.8;
+        else cost += (lenDiff * lenDiff) * 0.06;
+      }
+      if (f1 > 1200) cost += (f1 - 1200) * 0.015;
+      cost += f1 * 0.0004;
+
+      return {
+        ax: Math.round(ax), ay: Math.round(ay),
+        bx: Math.round(bx), by: Math.round(by),
+        f1, count, cost,
+        errSum: err1 + err2,
+        e1Kg: kin.end1.selfForceKg,
+        e2Kg: kin.end2.selfForceKg,
+        stroke: Math.round(kin.stroke),
+        lMin: Math.round(kin.lMin),
+        lMax: Math.round(kin.lMax),
+        signWrong: signWrong1 || signWrong2
+      };
+    }
+
+    function pointsOnParts(role, step) {
+      const tol = state.spring.mountTol;
+      const seen = new Set(), out = [];
+      state.parts.filter(p => getPartRole(p) === role && !p.hidden).forEach(p => {
+        const sh = getPartWorldShape(p, 0);
+        const xs = sh.type === 'circle' ? [sh.cx - sh.r, sh.cx + sh.r] : sh.pts.map(q => q.x);
+        const ys = sh.type === 'circle' ? [sh.cy - sh.r, sh.cy + sh.r] : sh.pts.map(q => q.y);
+        for (let x = Math.ceil((Math.min(...xs) - tol) / step) * step; x <= Math.max(...xs) + tol; x += step) {
+          for (let y = Math.ceil((Math.min(...ys) - tol) / step) * step; y <= Math.max(...ys) + tol; y += step) {
+            const k = x + '/' + y;
+            if (!seen.has(k) && pointInWorldShape(x, y, sh, tol)) { seen.add(k); out.push({ x, y }); }
+          }
+        }
+      });
+      // große Teile ausdünnen, damit die Suche schnell bleibt
+      const every = Math.ceil(out.length / 600);
+      return every > 1 ? out.filter((_, i) => i % every === 0) : out;
+    }
+
+    function bestOf(points, fn) {
+      let best = null;
+      for (const q of points) {
+        const res = fn(q.x, q.y);
+        if (res && (!best || res.cost < best.cost)) best = res;
+      }
+      return best;
+    }
+
+    function around(x, y, r, step) {
+      const out = [];
+      for (let i = -r; i <= r; i += step) for (let j = -r; j <= r; j += step) out.push({ x: x + i, y: y + j });
+      return out;
+    }
+
+    function searchBestAForFixedB(bx, by, count, noMountParts) {
+      if (!state.spring.airA) {
+        const f = (x, y) => scoreCandidate(x, y, bx, by, count, noMountParts, 14, { A: true });
+        const c = bestOf(pointsOnParts('fixed', 20), f);
+        return c && bestOf(around(c.ax, c.ay, 20, 5), f);
+      }
+      const { ox, oy } = state.spring;
+      const rB = Math.max(100, Math.hypot(bx - ox, by - oy));
+      const targetLen = state.spring.targetLength || 0;
+      const searchR = Math.max(300, Math.min(900, Math.max(rB * 1.45, targetLen * 1.15)));
+      const step1 = Math.max(30, Math.round(searchR / 10));
+      let best = null;
+
+      for (let ax = ox - searchR; ax <= ox + searchR; ax += step1) {
+        for (let ay = oy - searchR; ay <= oy + searchR; ay += step1) {
+          const res = scoreCandidate(ax, ay, bx, by, count, noMountParts, 14);
+          if (res && (!best || res.cost < best.cost)) best = res;
+        }
+      }
+      if (best) {
+        const cx = best.ax, cy = best.ay;
+        for (let ax = cx - step1; ax <= cx + step1; ax += 10) {
+          for (let ay = cy - step1; ay <= cy + step1; ay += 10) {
+            const res = scoreCandidate(ax, ay, bx, by, count, noMountParts, 20);
+            if (res && (!best || res.cost < best.cost)) best = res;
+          }
+        }
+      }
+      return best;
+    }
+
+    function searchBestBForFixedA(ax, ay, count, noMountParts) {
+      if (!state.spring.airB) {
+        const f = (x, y) => scoreCandidate(ax, ay, x, y, count, noMountParts, 14, { B: true });
+        const c = bestOf(pointsOnParts('flap', 20), f);
+        return c && bestOf(around(c.bx, c.by, 20, 5), f);
+      }
+      const { ox, oy } = state.spring;
+      const rH = Math.max(250, Math.hypot(state.spring.hx - ox, state.spring.hy - oy));
+      const targetLen = state.spring.targetLength || 0;
+      const maxX = Math.min(1100, Math.max(420, rH * 0.95, targetLen * 1.1));
+      const minX = -Math.min(180, maxX * 0.25);
+      const maxY = Math.min(300, Math.max(160, rH * 0.35, targetLen * 0.35));
+      const stepX = Math.max(25, Math.round((maxX - minX) / 14));
+      const stepY = Math.max(20, Math.round((maxY * 2) / 10));
+      let best = null;
+
+      for (let bx = ox + minX; bx <= ox + maxX; bx += stepX) {
+        for (let by = oy - maxY; by <= oy + maxY; by += stepY) {
+          const res = scoreCandidate(ax, ay, bx, by, count, noMountParts, 14);
+          if (res && (!best || res.cost < best.cost)) best = res;
+        }
+      }
+      if (best) {
+        const cx = best.bx, cy = best.by;
+        for (let bx = cx - stepX; bx <= cx + stepX; bx += 10) {
+          for (let by = cy - stepY; by <= cy + stepY; by += 10) {
+            const res = scoreCandidate(ax, ay, bx, by, count, noMountParts, 20);
+            if (res && (!best || res.cost < best.cost)) best = res;
+          }
+        }
+      }
+      return best;
+    }
+
+    function searchBestAB(count, noMountParts) {
+      const { ox, oy } = state.spring;
+      const rH = Math.max(250, Math.hypot(state.spring.hx - ox, state.spring.hy - oy));
+      const bCandidates = [];
+      const maxBX = Math.min(600, Math.max(260, rH * 0.65));
+      for (let bx = 80; bx <= maxBX; bx += 70) {
+        for (let by = -80; by <= 80; by += 40) {
+          bCandidates.push({ bx: ox + bx, by: oy + by });
+        }
+      }
+      if (!state.spring.airB) {
+        const on = pointsOnParts('flap', 40);
+        const every = Math.max(1, Math.ceil(on.length / 40));
+        bCandidates.length = 0;
+        on.filter((_, i) => i % every === 0).forEach(q => bCandidates.push({ bx: q.x, by: q.y }));
+      }
+      let best = null;
+      for (const bc of bCandidates) {
+        const res = searchBestAForFixedB(bc.bx, bc.by, count, noMountParts);
+        if (res && (!best || res.cost < best.cost)) best = res;
+      }
+      if (best) {
+        const cbx = best.bx, cby = best.by;
+        for (let bx = cbx - 40; bx <= cbx + 40; bx += 20) {
+          for (let by = cby - 30; by <= cby + 30; by += 15) {
+            if (!state.spring.airB && !onPart(bx, by, 'flap')) continue;
+            const res = searchBestAForFixedB(bx, by, count, noMountParts);
+            if (res && (!best || res.cost < best.cost)) best = res;
+          }
+        }
+      }
+      return best;
+    }
+
+    function setSearchMode(mode) {
+      state.searchMode = mode;
+      syncSearchModeUI();
+      invalidateHeatmap();
+      drawCAD();
+      refreshRecommendations(false);
+      autoSave();
+    }
+
+    function syncSearchModeUI() {
+      const m = state.searchMode;
+      document.getElementById('searchFixABtn').className = m === 'fixA' ? 'active-search' : '';
+      document.getElementById('searchFixBBtn').className = m === 'fixB' ? 'active-search' : '';
+      document.getElementById('searchBothBtn').className = m === 'both' ? 'active-search' : '';
+
+      const optBtn = document.getElementById('primaryOptBtn');
+      const hmBtn = document.getElementById('heatmapBtn');
+      const hmTitle = document.getElementById('heatmapLegendTitle');
+
+      if (m === 'fixA') {
+        optBtn.textContent = '🎯 B & F1 finden (A fix)';
+        optBtn.className = 'purple';
+        hmBtn.textContent = '🗺️ Heatmap (B suchen)';
+        hmTitle.textContent = 'Heatmap Punkt B an Klappe (Klick setzt B):';
+      } else if (m === 'fixB') {
+        optBtn.textContent = '🎯 A & F1 finden (B fix)';
+        optBtn.className = 'purple';
+        hmBtn.textContent = '🗺️ Heatmap (A suchen)';
+        hmTitle.textContent = 'Heatmap Punkt A am Rahmen (Klick setzt A):';
+      } else {
+        optBtn.textContent = '🧠 A, B & F1 finden';
+        optBtn.className = 'success';
+        hmBtn.textContent = '🗺️ Heatmap (A suchen)';
+        hmTitle.textContent = 'Heatmap Punkt A am Rahmen (Klick setzt A):';
+      }
+    }
+
+    // ---------------- Einkauf: gängige Größen ----------------
+    // [Länge ausgefahren, Hub] wie in Online-Angeboten üblich
+    function catalogSizes() {
+      return [[190, 53], [230, 70], [250, 80], [300, 100], [350, 130], [400, 150], [450, 180], [500, 200],
+        [550, 230], [600, 250], [650, 280], [700, 300], [750, 330], [800, 350], [850, 380], [900, 400], [950, 425]];
+    }
+    function catalogForces() {
+      return [50, 80, 100, 150, 200, 250, 300, 350, 400, 450, 500, 550, 600, 650, 750, 900, 1000, 1200];
+    }
+
+    // Bewertet eine Geometrie mit der gerade in state.spring eingetragenen Feder
+    function shopEval(ax, ay, bx, by, noMount, forces, steps) {
+      const sp = state.spring;
+      const kin = evaluateKinematics(ax, ay, bx, by, 100, sp.count, sp.progression, sp.startAngle, sp.endAngle,
+        state.calc.totalMass, state.calc.cogLocal, sp.hx, sp.hy, noMount, steps);
+      if (!kin.hubFeasible || kin.hasNoMountCollision || kin.springFirstHit) return null;
+      const t = getTargetForcesKg();
+      const kgAt = (s, f) => (s.mGrav + s.mSpring * f / 100) * kin.dirOpen / kin.rHandleM / G;
+      let best = null;
+      for (const f of forces) {
+        const e1 = kgAt(kin.end1, f), e2 = kgAt(kin.end2, f);
+        let cost = (e1 - t.t1) ** 2 + (e2 - t.t2) ** 2;
+        if (Math.abs(t.t1) > 0.1 && e1 * t.t1 <= 0) cost += 35;
+        if (Math.abs(t.t2) > 0.1 && e2 * t.t2 <= 0) cost += 35;
+        if (!best || cost < best.cost) best = { f, e1, e2, cost };
+      }
+      const real = realSpring();
+      best.spare = Math.max(0, Math.round(real.len - kin.lMax));
+      best.cost += best.spare * 0.03;
+      return { ...best, ax, ay, bx, by, len: real.len, stroke: real.stroke, lMin: Math.round(kin.lMin), lMax: Math.round(kin.lMax) };
+    }
+
+    function buildShop(noMount, opts) {
+      const sp = state.spring;
+      const move = state.searchMode === 'fixA' ? 'B' : 'A';
+      const sizes = opts.size ? [opts.size] : catalogSizes();
+      const forces = opts.force ? [opts.force] : catalogForces();
+      const keep = [], moved = [];
+      for (const [len, stroke] of sizes) {
+        sp.targetLength = len; sp.stroke = stroke;
+
+        const now = shopEval(sp.ax, sp.ay, sp.bx, sp.by, noMount, forces, 30);
+        if (now) keep.push({ ...now, move: null });
+
+        // Beweglichen Punkt suchen: erst grob über die Länge filtern, dann genau rechnen
+        const fx = move === 'A' ? sp.bx : sp.ax, fy = move === 'A' ? sp.by : sp.ay;
+        const angles = [0, 1, 2, 3, 4, 5, 6].map(i => sp.startAngle + (sp.endAngle - sp.startAngle) * i / 6);
+        const ends = angles.map(a => localToWorld(sp.bx, sp.by, a));
+        const usable = (x, y) => {
+          if (Math.hypot(x - sp.ox, y - sp.oy) < 40) return false;
+          if (move === 'A' && !sp.airA && !onPart(x, y, 'fixed')) return false;
+          if (move === 'B' && !sp.airB && !onPart(x, y, 'flap')) return false;
+          const l = move === 'A'
+            ? ends.map(b => Math.hypot(b.x - x, b.y - y))
+            : angles.map(a => { const b = localToWorld(x, y, a); return Math.hypot(b.x - sp.ax, b.y - sp.ay); });
+          return Math.max(...l) <= len + 3 && Math.min(...l) >= len - stroke + 2;
+        };
+        const evalAt = (x, y, steps) => usable(x, y)
+          ? (move === 'A' ? shopEval(x, y, fx, fy, noMount, forces, steps) : shopEval(fx, fy, x, y, noMount, forces, steps))
+          : null;
+        let best = null;
+        const take = r => {
+          if (!r) return;
+          const x = move === 'A' ? r.ax : r.bx, y = move === 'A' ? r.ay : r.by;
+          r.total = r.cost + Math.hypot(x - sp.ox, y - sp.oy) * 0.002; // kompakte Lösungen bevorzugen
+          if (!best || r.total < best.total) best = r;
+        };
+        // um den festen Punkt herum suchen: weiter als die Federlänge kann der andere nie liegen
+        const cx = move === 'A' ? ends[0].x : sp.ax, cy = move === 'A' ? ends[0].y : sp.ay;
+        const R = move === 'A' ? len + 10 : len + Math.hypot(sp.ax - sp.ox, sp.ay - sp.oy);
+        for (let x = Math.round((cx - R) / 20) * 20; x <= cx + R; x += 20)
+          for (let y = Math.round((cy - R) / 20) * 20; y <= cy + R; y += 20) take(evalAt(x, y, 10));
+        if (best) {
+          const x0 = move === 'A' ? best.ax : best.bx, y0 = move === 'A' ? best.ay : best.by;
+          best = null;
+          for (let x = x0 - 20; x <= x0 + 20; x += 5)
+            for (let y = y0 - 20; y <= y0 + 20; y += 5) take(evalAt(x, y, 30));
+          if (best) moved.push({ ...best, move });
+        }
+      }
+      keep.sort((a, b) => a.cost - b.cost);
+      moved.sort((a, b) => a.total - b.total);
+      return { keep: keep.slice(0, 1), moved: moved.slice(0, 3) };
+    }
+
+    function shopText(count, f, len, stroke) {
+      return `Gasdruckfeder ${len} mm ${f} N / ${Math.round(f / 10)} kg, Hub ${stroke} mm, ${len - stroke} mm komprimiert, mit Halterung, ${count} Stk`;
+    }
+
+    // Liest Texte wie "Gasdruckfeder 300 mm 400 N Schwarz, 190 mm komprimiert, 110 mm Hub"
+    function parseOffer(text) {
+      let t = text.replace(/(\d),(\d)/g, '$1.$2');
+      const take = re => {
+        const m = t.match(re);
+        if (!m) return null;
+        t = t.replace(m[0], ' ');
+        return parseFloat(m[1]);
+      };
+      let stroke = take(/(\d+)\s*mm\s*Hub/i) ?? take(/Hub\s*:?\s*(\d+)\s*mm/i);
+      const comp = take(/(\d+)\s*mm\s*(?:komprimiert|eingefahren)/i) ?? take(/(?:komprimiert|eingefahren)\s*:?\s*(\d+)\s*mm/i);
+      const len = take(/(\d+)\s*mm/i);
+      let force = take(/(\d+(?:\.\d+)?)\s*N(?![a-zäöü])/i);
+      const kg = take(/(\d+(?:\.\d+)?)\s*kg/i);
+      if (force === null && kg !== null) force = Math.round(kg * 10);
+      if (len === null || force === null) return null;
+      let guessed = false;
+      if (stroke === null && comp !== null) stroke = len - comp;
+      if (stroke === null) {
+        const near = catalogSizes().reduce((a, b) => Math.abs(b[0] - len) < Math.abs(a[0] - len) ? b : a);
+        stroke = Math.round(near[1] * len / near[0]);
+        guessed = true;
+      }
+      if (stroke <= 0 || stroke >= len) return null;
+      return { len, stroke, force, guessed };
+    }
+
+    function findShopSprings(offer) {
+      runPhysics();
+      if (!state.calc || state.calc.flapCount === 0) { showToast('Bitte zuerst mindestens ein Klappenteil anlegen.'); return; }
+      const box = document.getElementById('shopList');
+      box.innerHTML = '<div class="spec-note">⏳ Suche passende Federn …</div>';
+      const opts = offer ? { size: [offer.len, offer.stroke], force: offer.force } : {};
+      startJob('shop', res => renderShop(res, offer), opts, () => { box.innerHTML = '<div class="spec-note">Du hast inzwischen etwas geändert, bitte neu suchen.</div>'; });
+    }
+
+    function checkOffer() {
+      const offer = parseOffer(document.getElementById('offerText').value);
+      if (!offer) { showToast('Länge (mm) und Kraft (N oder kg) nicht erkannt.'); return; }
+      findShopSprings(offer);
+    }
+
+    let shopResults = [];
+    function renderShop(res, offer) {
+      const box = document.getElementById('shopList');
+      const rank = r => r.cost < 1.5 ? 0 : r.cost < 9 ? 1 : 2;
+      // versetzte Punkte nur zeigen, wenn sie besser sind als die jetzigen
+      const better = res.moved.filter(r => !res.keep.length || r.cost < res.keep[0].cost);
+      shopResults = [...res.keep, ...better].sort((a, b) => rank(a) - rank(b));
+      const sp = state.spring;
+      let head = offer
+        ? `<div class="spec-note">Erkannt: ${offer.len} mm, Hub ${offer.stroke} mm${offer.guessed ? ' <b>(Hub nur geschätzt, bitte im Angebot prüfen!)</b>' : ''}, ${offer.force} N</div>` : '';
+      if (!res.keep.length) head += `<div class="alert-box alert-warn">${offer ? 'Diese Feder' : 'Keine gängige Größe'} passt nicht auf die jetzigen Punkte A und B.${res.moved.length ? ' Mit versetztem Punkt geht es:' : ''}</div>`;
+      if (!shopResults.length) head += '<div class="alert-box alert-err">Auch mit versetztem Punkt nichts gefunden. Anderen Fixpunkt, die Federanzahl oder die Sperrzonen prüfen.</div>';
+      box.innerHTML = head + shopResults.map((r, i) => {
+        const where = r.move ? `Punkt ${r.move} versetzen auf <b>X ${r.move === 'A' ? r.ax : r.bx} / Y ${r.move === 'A' ? r.ay : r.by}</b>` : '<b>A und B bleiben, wo sie sind</b>';
+        const q = r.cost < 1.5 ? ['rec-perfect', 'trifft die Wunschkräfte'] : r.cost < 9 ? ['rec-good', 'nahe dran'] : ['rec-comp', 'weicht deutlich ab'];
+        return `<div class="rec-card">
+          <div class="rec-header"><span class="rec-title">${sp.count}× ${r.len} mm · ${r.f} N</span><span class="rec-badge ${q[0]}">${q[1]}</span></div>
+          <div style="font-weight:700; user-select:text;">${shopText(sp.count, r.f, r.len, r.stroke)}</div>
+          <div class="rec-meta">${where}<br>Handkraft bei ${sp.startAngle}°: ${fmtKg(r.e1)} · bei ${sp.endAngle}°: ${fmtKg(r.e2)}${r.spare > 10 ? `<br>⚠️ ${r.spare} mm länger als nötig: die Klappe braucht einen eigenen Anschlag.` : ''}</div>
+          <div style="display:flex; gap:5px; flex-wrap:wrap;">
+            <button class="primary" onclick="applyShop(${i})">✓ Übernehmen</button>
+            <button onclick="copyText(shopText(${sp.count}, ${r.f}, ${r.len}, ${r.stroke}))">📋 Text kopieren</button>
+            <a class="shop-link" target="_blank" rel="noopener" href="https://www.amazon.de/s?k=${encodeURIComponent(`Gasdruckfeder ${r.len}mm ${r.f}N`)}">🛒 Amazon</a>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    function applyShop(i) {
+      const r = shopResults[i];
+      Object.assign(state.spring, { ax: r.ax, ay: r.ay, bx: r.bx, by: r.by, f1: r.f, targetLength: r.len, stroke: r.stroke });
+      syncSpringInputs();
+      invalidateHeatmap();
+      updateUI();
+      showToast('Feder übernommen.');
+    }
+
+    // ---------------- Hintergrundberechnung (Web Worker) ----------------
+    function runJob(kind, opts) {
+      const noMount = state.respectNoMount
+        ? state.parts.filter(p => getPartRole(p) === 'nomount' && !p.hidden) : [];
+      if (kind === 'heatmap') return buildHeatmap(noMount);
+      if (kind === 'recommend') return buildRecommendations(noMount);
+      if (kind === 'shop') return buildShop(noMount, opts);
+      const sp = state.spring;
+      if (state.searchMode === 'fixA') return searchBestBForFixedA(sp.ax, sp.ay, sp.count, noMount);
+      if (state.searchMode === 'fixB') return searchBestAForFixedB(sp.bx, sp.by, sp.count, noMount);
+      return searchBestAB(sp.count, noMount);
+    }
+
+    const workers = {};
+    let workerUrl = null;
+    function getWorkerUrl() {
+      if (workerUrl) return workerUrl;
+      const fns = [realSpring, progAt, catalogSizes, catalogForces, shopEval, buildShop, tempFactor, getObstacles, springHitsShape, onPart, pointsOnParts, bestOf, around,
+        localToWorld, worldToLocal, getPartRole, normalizeNoMountProps, isPartWorldFixed, pointInPolygon,
+        distPointToSegment, segmentsIntersect, distSegmentToSegment, getPartWorldShape, pointInWorldShape,
+        segmentIntersectsWorldShape, evaluateKinematics, getTargetForcesKg, solveBestF1ForKin, scoreCandidate,
+        searchBestAForFixedB, searchBestBForFixedA, searchBestAB, buildHeatmap, buildRecommendations, runJob];
+      const src = `const G = ${G}, DEG2RAD = Math.PI / 180; let state;\n${fns.map(String).join('\n')}
+        onmessage = e => { state = e.data.state; state.obstacles = getObstacles(); postMessage(runJob(e.data.kind, e.data.opts)); };`;
+      workerUrl = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
+      return workerUrl;
+    }
+
+    function jobInput() {
+      return JSON.parse(JSON.stringify({
+        parts: state.parts, spring: state.spring, targets: state.targets,
+        searchMode: state.searchMode, respectNoMount: state.respectNoMount,
+        calc: { totalMass: state.calc.totalMass, cogLocal: state.calc.cogLocal }
+      }, (k, v) => k[0] === '_' ? undefined : v));
+    }
+
+    function setBusy() {
+      document.getElementById('busy').style.display = Object.keys(workers).length ? 'block' : 'none';
+    }
+
+    // Pro Art läuft nur ein Auftrag; ein neuer ersetzt den alten.
+    function startJob(kind, done, opts = {}, stale = null) {
+      const data = { kind, opts, state: jobInput() };
+      const key = JSON.stringify(data);
+      if (workers[kind]) {
+        if (workers[kind].key === key) return;
+        workers[kind].w.terminate();
+        delete workers[kind];
+      }
+      const fallback = () => setTimeout(() => {
+        const saved = state.spring;
+        state.spring = { ...saved }; // die Suche darf die echte Einstellung nicht verändern
+        const res = runJob(kind, opts);
+        state.spring = saved;
+        done(res);
+      }, 20);
+      let w;
+      try { w = new Worker(getWorkerUrl()); } catch (e) { fallback(); return; }
+      const finish = () => { w.terminate(); delete workers[kind]; setBusy(); };
+      w.onmessage = e => {
+        finish();
+        // Ergebnis verwerfen, wenn inzwischen etwas geändert wurde
+        if (JSON.stringify({ kind, opts, state: jobInput() }) === key) done(e.data);
+        else if (stale) stale();
+      };
+      w.onerror = () => { finish(); fallback(); };
+      workers[kind] = { w, key };
+      w.postMessage(data);
+      setBusy();
+    }
+
+    function runPrimaryOptimization() {
+      runPhysics();
+      if (!state.calc || state.calc.flapCount === 0) {
+        showToast('Bitte zuerst mindestens ein Klappenteil anlegen.');
+        return;
+      }
+      const sp = state.spring;
+      if (state.searchMode !== 'fixB' && !sp.airB && !state.parts.some(p => getPartRole(p) === 'flap' && !p.hidden)) return;
+      if (state.searchMode !== 'fixA' && !sp.airA && !state.parts.some(p => getPartRole(p) === 'fixed' && !p.hidden)) {
+        showToast('Kein Fixteil vorhanden: „A darf in der Luft liegen“ aktivieren.');
+        return;
+      }
+      const msg = { fixA: '🎯 Punkt B & F1 optimiert', fixB: '🎯 Punkt A & F1 optimiert', both: '🧠 A, B & F1 optimiert' }[state.searchMode];
+      startJob('optimize', best => {
+        if (best) applyVariant(best, msg);
+        else showToast('Keine passende Position gefunden. Luft-Option, Kollision oder Sperrzonen prüfen.');
+      });
+      refreshRecommendations(false);
+    }
+
+    function applyVariant(v, msg = 'Variante übernommen') {
+      state.spring.ax = v.ax;
+      state.spring.ay = v.ay;
+      state.spring.bx = v.bx;
+      state.spring.by = v.by;
+      state.spring.f1 = v.f1;
+      state.spring.count = v.count;
+      syncSpringInputs();
+      invalidateHeatmap();
+      updateUI();
+      showToast(`${msg}: A(${v.ax}/${v.ay}), B(${v.bx}/${v.by}), ${v.count}× ${v.f1} N`);
+    }
+
+    // Heatmap
+    function invalidateHeatmap() {
+      state.heatmapData = null;
+    }
+
+    function toggleHeatmap() {
+      state.showHeatmap = !state.showHeatmap;
+      document.getElementById('heatmapBtn').classList.toggle('active-heatmap', state.showHeatmap);
+      document.getElementById('heatmapLegend').style.display = state.showHeatmap ? 'flex' : 'none';
+      if (state.showHeatmap) {
+        computeHeatmap();
+        showToast(state.searchMode === 'fixA'
+          ? '🗺️ Heatmap für Punkt B aktiv — klicke in eine grüne/gelbe Zone auf der Klappe.'
+          : '🗺️ Heatmap für Punkt A aktiv — klicke in eine grüne/gelbe Zone am Rahmen.');
+      }
+      drawCAD();
+    }
+
+    function computeHeatmap() {
+      runPhysics();
+      startJob('heatmap', hm => { state.heatmapData = hm; drawCAD(); });
+    }
+
+    function buildHeatmap(noMount) {
+      const sp = state.spring;
+      const target = state.searchMode === 'fixA' ? 'B' : 'A';
+      const cells = [];
+      const step = 30;
+      let x0, x1, y0, y1;
+      if (target === 'B') {
+        const rH = Math.max(250, Math.hypot(sp.hx - sp.ox, sp.hy - sp.oy));
+        const maxY = Math.min(260, Math.max(150, rH * 0.32));
+        x0 = sp.ox - 140; x1 = sp.ox + Math.min(950, Math.max(420, rH * 0.92));
+        y0 = sp.oy - maxY; y1 = sp.oy + maxY;
+      } else {
+        const rB = Math.max(120, Math.hypot(sp.bx - sp.ox, sp.by - sp.oy));
+        const radius = Math.max(320, Math.min(720, Math.max(rB * 1.45, (sp.targetLength || 0) * 1.1)));
+        x0 = sp.ox - radius; x1 = sp.ox + radius;
+        y0 = sp.oy - radius; y1 = sp.oy + radius;
+      }
+      for (let x = x0; x <= x1; x += step) {
+        for (let y = y0; y <= y1; y += step) {
+          const res = target === 'B'
+            ? scoreCandidate(sp.ax, sp.ay, x, y, sp.count, noMount, 12, { B: true })
+            : scoreCandidate(x, y, sp.bx, sp.by, sp.count, noMount, 12, { A: true });
+          let status = 'blocked';
+          if (res) {
+            if (!res.signWrong && res.errSum < 2.2) status = 'good';
+            else if (!res.signWrong && res.errSum < 6.0) status = 'ok';
+            else status = 'weak';
+          }
+          cells.push({ x, y, step, status, res });
+        }
+      }
+      return { target, cells };
+    }
+
+    function refreshRecommendations(showNotify = false) {
+      runPhysics();
+      if (!state.calc || state.calc.flapCount === 0) return;
+      startJob('recommend', variants => {
+        state.recommendations = variants;
+        renderRecommendations();
+        if (showNotify) showToast('💡 Montage-Vorschläge aktualisiert.');
+      });
+    }
+
+    function buildRecommendations(noMount) {
+      const variants = [];
+      const mode = state.searchMode;
+      const altCount = state.spring.count === 1 ? 2 : 1;
+
+      if (mode === 'fixA') {
+        const v1 = searchBestBForFixedA(state.spring.ax, state.spring.ay, state.spring.count, noMount);
+        if (v1) variants.push({ label: '1. Beste Position für B (A fixiert)', ...v1 });
+
+        const v2 = searchBestBForFixedA(state.spring.ax, state.spring.ay, altCount, noMount);
+        if (v2) {
+          variants.push({
+            label: altCount === 2 ? '2. B mit 2× parallelen Federn (A fix)' : '2. B mit 1 Feder (A fix)',
+            ...v2
+          });
+        }
+
+        const v3 = searchBestAB(state.spring.count, noMount);
+        if (v3 && (!v1 || v3.cost < v1.cost * 0.85)) {
+          variants.push({ label: '3. Alternative: A & B frei optimiert', ...v3 });
+        }
+      } else if (mode === 'fixB') {
+        const v1 = searchBestAForFixedB(state.spring.bx, state.spring.by, state.spring.count, noMount);
+        if (v1) variants.push({ label: '1. Beste Position für A (B fixiert)', ...v1 });
+
+        const v2 = searchBestAB(state.spring.count, noMount);
+        if (v2 && (!v1 || Math.hypot(v2.bx - v1.bx, v2.by - v1.by) > 15 || v2.cost < v1.cost * 0.85)) {
+          variants.push({ label: '2. Alternative: A & B gemeinsam optimiert', ...v2 });
+        }
+
+        const v3 = searchBestAForFixedB(state.spring.bx, state.spring.by, altCount, noMount) || searchBestAB(altCount, noMount);
+        if (v3) {
+          variants.push({
+            label: altCount === 2 ? '3. Mit 2× parallelen Federn (halbe Kraft)' : '3. Kompakte 1-Feder-Alternative',
+            ...v3
+          });
+        }
+      } else {
+        const v1 = searchBestAB(state.spring.count, noMount);
+        if (v1) variants.push({ label: '1. Optimal: A, B & F1 frei', ...v1 });
+
+        const v2 = searchBestAB(altCount, noMount);
+        if (v2) {
+          variants.push({
+            label: altCount === 2 ? '2. Mit 2× parallelen Federn (A & B frei)' : '2. Kompakte 1-Feder-Lösung (A & B frei)',
+            ...v2
+          });
+        }
+
+        const v3 = searchBestBForFixedA(state.spring.ax, state.spring.ay, state.spring.count, noMount);
+        if (v3 && (!v1 || Math.hypot(v3.ax - v1.ax, v3.ay - v1.ay) > 20)) {
+          variants.push({ label: '3. Falls A bleiben soll (B optimiert)', ...v3 });
+        }
+      }
+
+      return variants;
+    }
+
+    function renderRecommendations() {
+      const vBox = document.getElementById('recVariantsList');
+      const tBox = document.getElementById('recTipsList');
+      vBox.innerHTML = '';
+      tBox.innerHTML = '';
+
+      if (state.recommendations.length === 0) {
+        vBox.innerHTML = `<div class="alert-box alert-warn">Keine kollisionsfreie Standard-Position gefunden. Siehe Konstruktions-Tipps unten oder aktiviere die <b>Montage-Heatmap</b>.</div>`;
+      } else {
+        state.recommendations.forEach((v, idx) => {
+          const quality = (!v.signWrong && v.errSum < 1.2)
+            ? { cls: 'rec-perfect', txt: 'Perfekt' }
+            : (!v.signWrong && v.errSum < 3.5)
+              ? { cls: 'rec-good', txt: 'Sehr guter Kompromiss' }
+              : { cls: 'rec-comp', txt: 'Beste Annäherung' };
+
+          const card = document.createElement('div');
+          card.className = 'rec-card';
+          card.innerHTML = `
+            <div class="rec-header">
+              <span class="rec-title">${v.label}</span>
+              <span class="rec-badge ${quality.cls}">${quality.txt}</span>
+            </div>
+            <div class="rec-meta">
+              A(${v.ax}/${v.ay}) · B(${v.bx}/${v.by}) · <b>${v.count}× ${v.f1} N</b> · L<sub>max</sub> ${v.lMax} mm · Hub ${v.stroke} mm<br>
+              Ist-Kräfte: E1 = <b>${v.e1Kg >= 0 ? '+' : ''}${v.e1Kg.toFixed(1)} kg</b> · E2 = <b>${v.e2Kg >= 0 ? '+' : ''}${v.e2Kg.toFixed(1)} kg</b>
+            </div>
+            <button class="primary" style="padding:4px 8px; font-size:11px; align-self:flex-start;" onclick="applyVariant(state.recommendations[${idx}], 'Variante übernommen')">
+              ✓ Übernehmen
+            </button>
+          `;
+          vBox.appendChild(card);
+        });
+      }
+
+      const tips = [];
+      const c = state.calc;
+      if (!c) return;
+
+      if (c.aViolations.length > 0) {
+        tips.push({
+          cls: 'tip-err',
+          html: `<b>Sperrzone "${c.aViolations[0].name}" blockiert Punkt A:</b> Versetze Punkt A über eine seitliche Montagekonsole/Distanzbuchse in Z-Richtung, oder nutze den Optimierer für eine andere Geometrie.`
+        });
+      }
+      if (c.bFirstCollision) {
+        tips.push({
+          cls: 'tip-err',
+          html: `<b>Sperrzone "${c.bFirstCollision.name}" blockiert Punkt B (ab ${c.bFirstCollision.angle.toFixed(0)}°):</b> Verschiebe Punkt B weiter vom Hindernis weg oder deaktiviere "Punkt B" in der Sperrzone, falls in Z-Tiefe Platz ist.`
+        });
+      }
+      if (c.rodFirstCollision) {
+        tips.push({
+          cls: 'tip-warn',
+          html: `<b>Federstange streift "${c.rodFirstCollision.name}" (bei ${c.rodFirstCollision.angle.toFixed(0)}°):</b> Montiere die Gasdruckfeder seitlich versetzt (Winkelkonsole) oder aktiviere die <b>🗺️ Montage-Heatmap</b>.`
+        });
+      }
+
+      const { t1, t2 } = getTargetForcesKg();
+      const wantsBothDirs = (t1 < -0.1 && t2 > 0.1) || (t1 > 0.1 && t2 < -0.1);
+      if (wantsBothDirs && c.tippingAngle === null) {
+        const modeHint = state.searchMode === 'fixA'
+          ? 'Punkt A ist aktuell fixiert — wechsle ggf. auf <b>🔒 B fix → A</b> oder <b>🧠 A & B frei</b>, um einen Übertotpunkt zu erreichen.'
+          : 'Die Wirkungslinie kreuzt den Drehpunkt O aktuell nicht. Nutze den Optimierer, um automatisch eine Übertotpunkt-Geometrie zu finden.';
+        tips.push({
+          cls: 'tip-warn',
+          html: `<b>Kein Übertotpunkt erreicht:</b> Für beidseitiges Andrücken muss die Feder über den Drehpunkt O kippen. ${modeHint}`
+        });
+      }
+
+      if (state.spring.targetLength && state.spring.targetLength > 0 && !realSpring()) {
+        const tl = state.spring.targetLength;
+        if (c.lMax > tl + 5) {
+          tips.push({
+            cls: 'tip-err',
+            html: `<b>Vorgegebene Länge (${tl} mm) überschritten:</b> Aktuell sind ${Math.round(c.lMax)} mm nötig. Setze A und B näher an den Drehpunkt O oder gib die Länge wieder frei.`
+          });
+        } else if (c.lMin < 0.56 * tl + 25) {
+          tips.push({
+            cls: 'tip-warn',
+            html: `<b>Einfahrlänge für ${tl} mm Dämpfer zu knapp:</b> Ein ${tl} mm Dämpfer lässt sich minimal auf ca. ${Math.round(0.56 * tl + 25)} mm zusammendrücken (aktuell ${Math.round(c.lMin)} mm).`
+          });
+        }
+      }
+
+      if (!c.hubFeasible && !realSpring()) {
+        tips.push({
+          cls: 'tip-warn',
+          html: `<b>Hub-Verhältnis ungünstig:</b> L<sub>min</sub> (${Math.round(c.lMin)} mm) muss mindestens ~${Math.round(c.minRequiredLMin)} mm betragen. Wähle größeren Abstand zum Drehpunkt O.`
+        });
+      }
+
+      if (state.spring.f1 > 1000 && state.spring.count === 1) {
+        tips.push({
+          cls: '',
+          html: `<b>Hohe Federkraft (${Math.round(state.spring.f1)} N):</b> Mit <b>2 parallelen Federn</b> halbiert sich die Kraft pro Dämpfer (kleinere Baugröße, geringere Rahmenbelastung).`
+        });
+      }
+
+      if (tips.length === 0) {
+        tips.push({
+          cls: '',
+          html: `<b>Gute Auslegung!</b> Geometrie, Hub und Sperrzonen passen zusammen. Prüfe die Bestelldaten im Datenblatt unten.`
+        });
+      }
+
+      tips.forEach(t => {
+        const el = document.createElement('div');
+        el.className = `tip-card ${t.cls}`;
+        el.innerHTML = t.html;
+        tBox.appendChild(el);
+      });
+    }
+
+    // =========================================================================
+    // 7. GASDRUCKFEDER-SPEZIFIKATION (BESTELLDATEN)
+    // =========================================================================
+    function getRecommendedSpringSize(f1) {
+      if (f1 <= 150) return { series: '6 / 15 mm', thread: 'M6' };
+      if (f1 <= 650) return { series: '8 / 19 mm', thread: 'M6 / M8' };
+      if (f1 <= 1200) return { series: '10 / 22 mm', thread: 'M8' };
+      if (f1 <= 2500) return { series: '14 / 28 mm', thread: 'M10' };
+      return { series: '20 / 40 mm', thread: 'M14' };
+    }
+
+    function getRecommendedNormStroke(strokeMm) {
+      const norms = [40, 50, 60, 80, 100, 120, 140, 150, 160, 180, 200, 220, 250, 280, 300, 350, 400, 450, 500, 600];
+      const target = strokeMm + 10; // ~10mm Reserve
+      for (const n of norms) {
+        if (n >= target) return n;
+      }
+      return Math.ceil(target / 50) * 50;
+    }
+
+    // Handkraft eines Stützpunkts bei anderer Temperatur
+    function forceAtTemp(s, c, t) {
+      const m = s.mGrav + s.mSpring * tempFactor(t) / tempFactor(state.spring.temp);
+      return (m * c.dirOpen / c.rHandleM) / G;
+    }
+    function fmtKg(v) { return `${v >= 0 ? '+' : ''}${v.toFixed(1)} kg`; }
+
+    function updateSpecSheet() {
+      const box = document.getElementById('specSheetBox');
+      const note = document.getElementById('specSheetNote');
+      const c = state.calc;
+      const sp = state.spring;
+      if (!c || !box) return;
+
+      const f1N = Math.round(sp.f1);
+      const f1Kg = (f1N / G).toFixed(1);
+      const f2N = Math.round(c.f2);
+      const lMaxExact = Math.round(c.lMax);
+      const lMinExact = Math.round(c.lMin);
+      const strokeExact = Math.round(c.stroke);
+      const normStroke = getRecommendedNormStroke(strokeExact);
+      const size = getRecommendedSpringSize(f1N);
+      const targetLenTxt = (sp.targetLength && sp.targetLength > 0)
+        ? `${Math.round(sp.targetLength)} mm (Vorgabe)`
+        : `${lMaxExact} mm (automatisch)`;
+      const rA = Math.round(Math.hypot(sp.ax - sp.ox, sp.ay - sp.oy));
+      const rB = Math.round(Math.hypot(sp.bx - sp.ox, sp.by - sp.oy));
+      const tipTxt = c.tippingAngle !== null ? `${c.tippingAngle.toFixed(1)}°` : 'kein Übertotpunkt';
+
+      const rows = [
+        ['Anzahl Gasdruckfedern', `${sp.count} Stück`, true],
+        ['Ausschubkraft F1 (je Feder)', `${f1N} N (${f1Kg} kg)`, true],
+        ['Endkraft F2 (eingefahren)', `${f2N} N (k = ${sp.progression.toFixed(2)})`, false],
+        ['Gesamtlänge L_max (Mitte–Mitte)', targetLenTxt, true],
+        ['Eingefahrene Länge L_min', `${lMinExact} mm`, false],
+        ['Benötigter Hub / Norm-Hub', `${strokeExact} mm → Norm ${normStroke} mm`, true],
+        ['Empfohlene Baugröße (Stange/Zyl.)', `Ø ${size.series} (${size.thread})`, false],
+        ['Drehpunkt O (X / Y)', `${Math.round(sp.ox)} / ${Math.round(sp.oy)} mm`, false],
+        ['Rahmenpunkt A (X / Y)', `${Math.round(sp.ax)} / ${Math.round(sp.ay)} mm (r=${rA})`, false],
+        ['Klappenpunkt B (X / Y)', `${Math.round(sp.bx)} / ${Math.round(sp.by)} mm (r=${rB})`, false],
+        ['Schwenkbereich / Kippwinkel', `${sp.startAngle}° .. ${sp.endAngle}° (${tipTxt})`, false],
+        ['Handkraft Endlage 1 / 2', `${c.end1.selfForceKg >= 0 ? '+' : ''}${c.end1.selfForceKg.toFixed(1)} kg / ${c.end2.selfForceKg >= 0 ? '+' : ''}${c.end2.selfForceKg.toFixed(1)} kg`, false]
+      ];
+
+      for (const t of [sp.tMin, sp.tMax]) {
+        rows.push([`Handkraft E1 / E2 bei ${t} °C`, `${fmtKg(forceAtTemp(c.end1, c, t))} / ${fmtKg(forceAtTemp(c.end2, c, t))}`, false]);
+      }
+
+      if (sp.friction > 0) {
+        const d = s => sp.count * sp.friction * Math.abs(s.leverArm / 1000) / c.rHandleM / G;
+        rows.push([`Reibung (${sp.friction} N je Feder) an H`, `E1 ±${d(c.end1).toFixed(1)} kg / E2 ±${d(c.end2).toFixed(1)} kg`, false]);
+      }
+
+      box.innerHTML = rows.map(([k, v, hi]) => `
+        <div class="spec-row">
+          <span class="spec-key">${k}</span>
+          <span class="spec-val ${hi ? 'spec-highlight' : ''}">${v}</span>
+        </div>
+      `).join('');
+
+      const real = realSpring();
+      const buy = real ? shopText(sp.count, f1N, real.len, real.stroke) : null;
+      note.innerHTML = !real
+        ? 'Für eine genaue Kaufzeile oben bei <b>🛒 Was soll ich kaufen?</b> suchen.'
+        : c.hubFeasible
+          ? `<b>Kaufen:</b> <span style="user-select:text">${buy}</span>`
+          : `<b>Nicht kaufen:</b> Die eingetragene Feder (${real.len} mm, Hub ${real.stroke} mm) passt nicht zu A und B.`;
+
+      state.lastSpecText = [
+        '=== GASDRUCKFEDER-SPEZIFIKATION ===',
+        ...(buy && c.hubFeasible ? [`KAUFEN: ${buy}`] : []),
+        `Anzahl: ${sp.count} Stück`,
+        `Ausschubkraft F1 (je Feder): ${f1N} N (${f1Kg} kg)`,
+        `Endkraft F2: ${f2N} N (Progression k=${sp.progression.toFixed(2)})`,
+        `Gesamtlänge L_max (Mitte-Mitte): ${sp.targetLength ? Math.round(sp.targetLength) + ' mm (Vorgabe)' : lMaxExact + ' mm'}`,
+        `Eingefahrene Länge L_min: ${lMinExact} mm`,
+        `Hub: ${strokeExact} mm (Empfohlener Norm-Hub: ${normStroke} mm)`,
+        `Empfohlene Baugröße: Stange/Zylinder Ø ${size.series}, Gewinde ${size.thread}`,
+        `Klappenmasse: ${c.totalMass.toFixed(2)} kg (Schwerpunkt S: ${Math.round(c.cogLocal.x)} / ${Math.round(c.cogLocal.y)} mm)`,
+        `Drehpunkt O: X=${Math.round(sp.ox)} mm, Y=${Math.round(sp.oy)} mm`,
+        `Montagepunkt A (Rahmen): X=${Math.round(sp.ax)} mm, Y=${Math.round(sp.ay)} mm`,
+        `Montagepunkt B (Klappe): X=${Math.round(sp.bx)} mm, Y=${Math.round(sp.by)} mm`,
+        `Griffpunkt H: X=${Math.round(sp.hx)} mm, Y=${Math.round(sp.hy)} mm`,
+        `Temperatur: ${sp.temp} °C (F1 Nennwert bei 20 °C)`,
+        ...[sp.tMin, sp.tMax].map(t => `Handkraft bei ${t} °C: E1 ${fmtKg(forceAtTemp(c.end1, c, t))} | E2 ${fmtKg(forceAtTemp(c.end2, c, t))}`),
+        `Schwenkbereich: ${sp.startAngle}° bis ${sp.endAngle}° (Kippwinkel: ${tipTxt})`,
+        `Handkraft E1 (${sp.startAngle}°): ${c.end1.selfForceKg.toFixed(1)} kg | E2 (${sp.endAngle}°): ${c.end2.selfForceKg.toFixed(1)} kg`
+      ].join('\n');
+    }
+
+    function copySpecSheet() {
+      if (state.lastSpecText) copyText(state.lastSpecText);
+    }
+
+    function copyText(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('📋 In die Zwischenablage kopiert!');
+      } catch (e) {
+        showToast('Kopieren fehlgeschlagen.');
+      }
+      document.body.removeChild(ta);
+    }
+
+    // =========================================================================
+    // 8. 2D-CAD RENDERING (CANVAS)
+    // =========================================================================
+    function drawGrid(w, h) {
+      const z = state.view.zoom;
+      const stepWorld = z < 0.25 ? 200 : (z < 0.6 ? 100 : (z < 1.3 ? 50 : 20));
+      const tl = screenToWorld(0, 0);
+      const br = screenToWorld(w, h);
+      const startX = Math.floor(tl.x / stepWorld) * stepWorld;
+      const endX = Math.ceil(br.x / stepWorld) * stepWorld;
+      const startY = Math.floor(br.y / stepWorld) * stepWorld;
+      const endY = Math.ceil(tl.y / stepWorld) * stepWorld;
+
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let x = startX; x <= endX; x += stepWorld) {
+        const sx = worldToScreen(x, 0).x;
+        ctx.moveTo(sx, 0); ctx.lineTo(sx, h);
+      }
+      for (let y = startY; y <= endY; y += stepWorld) {
+        const sy = worldToScreen(0, y).y;
+        ctx.moveTo(0, sy); ctx.lineTo(w, sy);
+      }
+      ctx.stroke();
+
+      // Achsen
+      const o = worldToScreen(0, 0);
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.25)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(0, o.y); ctx.lineTo(w, o.y);
+      ctx.moveTo(o.x, 0); ctx.lineTo(o.x, h);
+      ctx.stroke();
+    }
+
+    function drawHeatmap() {
+      if (!state.showHeatmap) return;
+      if (!state.heatmapData) { computeHeatmap(); return; }
+      const hm = state.heatmapData;
+      if (!hm) return;
+
+      ctx.save();
+      const z = state.view.zoom;
+      for (const cell of hm.cells) {
+        if (cell.status === 'good') ctx.fillStyle = 'rgba(34, 197, 94, 0.34)';
+        else if (cell.status === 'ok') ctx.fillStyle = 'rgba(250, 204, 21, 0.28)';
+        else if (cell.status === 'weak') ctx.fillStyle = 'rgba(249, 115, 22, 0.20)';
+        else ctx.fillStyle = 'rgba(239, 68, 68, 0.14)';
+
+        const wp = hm.target === 'B' ? localToWorld(cell.x, cell.y, state.angle) : { x: cell.x, y: cell.y };
+        const sp = worldToScreen(wp.x, wp.y);
+        const sz = Math.max(4, cell.step * z * 0.88);
+
+        if (hm.target === 'B') {
+          ctx.save();
+          ctx.translate(sp.x, sp.y);
+          ctx.rotate(-state.angle * DEG2RAD);
+          ctx.fillRect(-sz / 2, -sz / 2, sz, sz);
+          ctx.restore();
+        } else {
+          ctx.fillRect(sp.x - sz / 2, sp.y - sz / 2, sz, sz);
+        }
+      }
+      ctx.restore();
+    }
+
+    function drawPart(p) {
+      if (p.hidden) return;
+      const role = getPartRole(p);
+      const isSelected = p.id === state.selectedPartId;
+      const isColliding = role === 'nomount' && state.calc && state.calc.collidingPartIds.has(p.id);
+      const worldFixed = isPartWorldFixed(p);
+
+      ctx.save();
+      const { ox, oy } = state.spring;
+      const pivot = worldToScreen(ox, oy);
+      ctx.translate(pivot.x, pivot.y);
+      if (!worldFixed) ctx.rotate(-state.angle * DEG2RAD);
+      ctx.scale(state.view.zoom, -state.view.zoom);
+      ctx.translate(-ox, -oy);
+
+      const drawPath = () => {
+        ctx.beginPath();
+        if (p.type === 'circle') {
+          ctx.arc(p.x, p.y, p.w / 2, 0, Math.PI * 2);
+        } else if (p.type === 'polygon' && p.points && p.points.length >= 2) {
+          ctx.moveTo(p.points[0].x, p.points[0].y);
+          for (let i = 1; i < p.points.length; i++) ctx.lineTo(p.points[i].x, p.points[i].y);
+          ctx.closePath();
+        } else {
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate((p.rot || 0) * DEG2RAD);
+          const hw = p.w / 2, hh = p.h / 2;
+          if (p.type === 'triangle') {
+            ctx.moveTo(-hw, -hh); ctx.lineTo(hw, -hh); ctx.lineTo(0, hh); ctx.closePath();
+          } else {
+            ctx.rect(-hw, -hh, p.w, p.h);
+            if (p.type === 'hollow') {
+              const wIn = Math.max(0, p.w - 2 * (p.wall || 4));
+              const hIn = Math.max(0, p.h - 2 * (p.wall || 4));
+              if (wIn > 0 && hIn > 0) {
+                ctx.moveTo(-wIn / 2, -hIn / 2);
+                ctx.lineTo(-wIn / 2, hIn / 2);
+                ctx.lineTo(wIn / 2, hIn / 2);
+                ctx.lineTo(wIn / 2, -hIn / 2);
+                ctx.closePath();
+              }
+            }
+          }
+          ctx.restore();
+        }
+      };
+
+      drawPath();
+
+      if (role === 'nomount') {
+        ctx.fillStyle = isColliding ? 'rgba(239, 68, 68, 0.36)' : 'rgba(239, 68, 68, 0.17)';
+        ctx.fill('evenodd');
+        if (noMountHatchPattern) {
+          ctx.save();
+          ctx.scale(1 / state.view.zoom, -1 / state.view.zoom);
+          ctx.fillStyle = noMountHatchPattern;
+          ctx.restore();
+        }
+        ctx.strokeStyle = isColliding ? '#ff4d4f' : (isSelected ? '#fca5a5' : '#ef4444');
+        ctx.lineWidth = (isSelected || isColliding ? 2.6 : 1.6) / state.view.zoom;
+        ctx.setLineDash([8 / state.view.zoom, 5 / state.view.zoom]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      } else {
+        ctx.fillStyle = p.color || '#64748b';
+        ctx.globalAlpha = role === 'fixed' ? 0.65 : 0.85;
+        ctx.fill('evenodd');
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = isSelected ? '#38bdf8' : (role === 'fixed' ? '#f59e0b' : 'rgba(255,255,255,0.45)');
+        ctx.lineWidth = (isSelected ? 2.5 : 1.2) / state.view.zoom;
+        ctx.stroke();
+      }
+
+      ctx.restore();
+
+      // Schraffur & Badge im Screen-Raum
+      if (role === 'fixed' || role === 'nomount') {
+        const sh = getPartWorldShape(p, state.angle);
+        ctx.save();
+        ctx.beginPath();
+        if (sh.type === 'circle') {
+          const sc = worldToScreen(sh.cx, sh.cy);
+          ctx.arc(sc.x, sc.y, sh.r * state.view.zoom, 0, Math.PI * 2);
+        } else if (sh.pts.length >= 3) {
+          const s0 = worldToScreen(sh.pts[0].x, sh.pts[0].y);
+          ctx.moveTo(s0.x, s0.y);
+          for (let i = 1; i < sh.pts.length; i++) {
+            const si = worldToScreen(sh.pts[i].x, sh.pts[i].y);
+            ctx.lineTo(si.x, si.y);
+          }
+          ctx.closePath();
+        }
+        ctx.clip();
+        ctx.fillStyle = role === 'nomount' ? noMountHatchPattern : hatchPattern;
+        ctx.fillRect(0, 0, cadCanvas.clientWidth, cadCanvas.clientHeight);
+        ctx.restore();
+
+        if (role === 'nomount') {
+          const cW = worldFixed ? { x: p._cx || p.x, y: p._cy || p.y } : localToWorld(p._cx || p.x, p._cy || p.y, state.angle);
+          const sc = worldToScreen(cW.x, cW.y);
+          const badge = getNoMountBadgeText(p);
+          ctx.save();
+          ctx.font = 'bold 10px Inter, sans-serif';
+          const tw = ctx.measureText(badge).width;
+          ctx.fillStyle = isColliding ? 'rgba(220, 38, 38, 0.92)' : 'rgba(15, 23, 42, 0.85)';
+          ctx.strokeStyle = isColliding ? '#fecaca' : 'rgba(239, 68, 68, 0.7)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.roundRect(sc.x - tw / 2 - 5, sc.y - 9, tw + 10, 18, 4);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#fee2e2';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(badge, sc.x, sc.y);
+          ctx.restore();
+        }
+      }
+
+      // Griffpunkte für ausgewähltes Bauteil
+      if (isSelected) drawSelectionHandles(p);
+    }
+
+    function getResizeHandlesScreen(p) {
+      if (p.type === 'polygon') return [];
+      const worldFixed = isPartWorldFixed(p);
+      const toW = (lx, ly) => worldFixed ? { x: lx, y: ly } : localToWorld(lx, ly, state.angle);
+      const rad = (p.rot || 0) * DEG2RAD;
+      const c = Math.cos(rad), s = Math.sin(rad);
+      const hw = p.w / 2, hh = (p.type === 'circle' ? p.w : p.h) / 2;
+      const localCorners = p.type === 'circle'
+        ? [{ id: 'e', x: hw, y: 0 }, { id: 'w', x: -hw, y: 0 }, { id: 'n', x: 0, y: hh }, { id: 's', x: 0, y: -hh }]
+        : [{ id: 'ne', x: hw, y: hh }, { id: 'nw', x: -hw, y: hh }, { id: 'se', x: hw, y: -hh }, { id: 'sw', x: -hw, y: -hh }];
+
+      return localCorners.map(h => {
+        const lx = p.x + h.x * c - h.y * s;
+        const ly = p.y + h.x * s + h.y * c;
+        const wpt = toW(lx, ly);
+        return { id: h.id, ...worldToScreen(wpt.x, wpt.y) };
+      });
+    }
+
+    function drawSelectionHandles(p) {
+      const worldFixed = isPartWorldFixed(p);
+      const toW = (lx, ly) => worldFixed ? { x: lx, y: ly } : localToWorld(lx, ly, state.angle);
+
+      if (p.type === 'polygon' && p.points) {
+        for (let i = 0; i < p.points.length; i++) {
+          const p0 = p.points[i], p1 = p.points[(i + 1) % p.points.length];
+          const midW = toW((p0.x + p1.x) / 2, (p0.y + p1.y) / 2);
+          const midS = worldToScreen(midW.x, midW.y);
+          ctx.fillStyle = '#a855f7';
+          ctx.beginPath(); ctx.arc(midS.x, midS.y, 4.5, 0, Math.PI * 2); ctx.fill();
+        }
+        for (let i = 0; i < p.points.length; i++) {
+          const wpt = toW(p.points[i].x, p.points[i].y);
+          const spt = worldToScreen(wpt.x, wpt.y);
+          ctx.fillStyle = '#38bdf8';
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.arc(spt.x, spt.y, 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        }
+      } else {
+        const handles = getResizeHandlesScreen(p);
+        handles.forEach(h => {
+          ctx.fillStyle = '#38bdf8';
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 1.5;
+          ctx.fillRect(h.x - 4.5, h.y - 4.5, 9, 9);
+          ctx.strokeRect(h.x - 4.5, h.y - 4.5, 9, 9);
+        });
+      }
+    }
+
+    function drawGasSpring() {
+      const sp = state.spring;
+      const cur = state.calc ? state.calc.current : null;
+      if (!cur) return;
+
+      const sA = worldToScreen(sp.ax, sp.ay);
+      const sB = worldToScreen(cur.bw.x, cur.bw.y);
+      const dx = sB.x - sA.x, dy = sB.y - sA.y;
+      const distPx = Math.hypot(dx, dy);
+      if (distPx < 2) return;
+      const ux = dx / distPx, uy = dy / distPx;
+
+      // Gestrichelte Wirkungslinie (zur Visualisierung des Übertotpunkts)
+      ctx.save();
+      ctx.strokeStyle = 'rgba(217, 70, 239, 0.32)';
+      ctx.lineWidth = 1.2;
+      ctx.setLineDash([5, 5]);
+      ctx.beginPath();
+      ctx.moveTo(sA.x - ux * 240, sA.y - uy * 240);
+      ctx.lineTo(sB.x + ux * 240, sB.y + uy * 240);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+
+      const cylLenPx = Math.min(distPx * 0.85, Math.max(20, (state.calc.lMin * 0.85) * state.view.zoom));
+      const cylEnd = { x: sA.x + ux * cylLenPx, y: sA.y + uy * cylLenPx };
+
+      // Kolbenstange
+      ctx.strokeStyle = cur.rodColl ? '#ef4444' : '#e2e8f0';
+      ctx.lineWidth = 4.5;
+      ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(sA.x, sA.y); ctx.lineTo(sB.x, sB.y); ctx.stroke();
+
+      // Zylinderrohr
+      ctx.strokeStyle = cur.rodColl ? '#dc2626' : '#0f172a';
+      ctx.lineWidth = 11;
+      ctx.beginPath(); ctx.moveTo(sA.x, sA.y); ctx.lineTo(cylEnd.x, cylEnd.y); ctx.stroke();
+
+      ctx.strokeStyle = cur.rodColl ? '#f87171' : '#38bdf8';
+      ctx.lineWidth = 7;
+      ctx.beginPath(); ctx.moveTo(sA.x, sA.y); ctx.lineTo(cylEnd.x, cylEnd.y); ctx.stroke();
+
+      // Längen-Label
+      const midX = (sA.x + sB.x) / 2, midY = (sA.y + sB.y) / 2;
+      const label = `${Math.round(cur.len)} mm · ${Math.round(cur.springF)} N`;
+      ctx.save();
+      ctx.font = 'bold 10.5px Inter, sans-serif';
+      const tw = ctx.measureText(label).width;
+      ctx.fillStyle = cur.rodColl ? 'rgba(220, 38, 38, 0.92)' : 'rgba(15, 23, 42, 0.88)';
+      ctx.strokeStyle = cur.rodColl ? '#fecaca' : '#38bdf8';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(midX - tw / 2 - 6, midY - 10, tw + 12, 20, 5);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#f8fafc';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, midX, midY);
+      ctx.restore();
+    }
+
+    function drawAnchorPoint(wx, wy, label, color, isColliding, isLocked) {
+      const s = worldToScreen(wx, wy);
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, 9, 0, Math.PI * 2);
+      ctx.fillStyle = isColliding ? '#ef4444' : color;
+      ctx.fill();
+      ctx.lineWidth = 2.2;
+      ctx.strokeStyle = '#0f172a';
+      ctx.stroke();
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 11px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, s.x, s.y + 0.5);
+
+      if (isLocked) {
+        ctx.font = '11px Inter, sans-serif';
+        ctx.fillText('🔒', s.x + 12, s.y - 10);
+      }
+      ctx.restore();
+    }
+
+    function drawHandleForceArrow() {
+      const cur = state.calc ? state.calc.current : null;
+      if (!cur) return;
+      const sH = worldToScreen(cur.hw.x, cur.hw.y);
+      const fKg = cur.selfForceKg;
+      if (Math.abs(fKg) < 0.05) return;
+
+      const { ox, oy } = state.spring;
+      const r = Math.hypot(cur.hw.x - ox, cur.hw.y - oy);
+      if (r < 5) return;
+      // Tangentialrichtung in Öffnungsrichtung
+      const tx = (-(cur.hw.y - oy) / r) * state.calc.dirOpen;
+      const ty = ((cur.hw.x - ox) / r) * state.calc.dirOpen;
+      const sign = fKg >= 0 ? 1 : -1;
+      const lenPx = Math.min(85, Math.max(22, Math.abs(fKg) * 9));
+      const ex = sH.x + tx * sign * lenPx;
+      const ey = sH.y - ty * sign * lenPx;
+
+      const col = fKg >= 0 ? '#22c55e' : '#f59e0b';
+      ctx.save();
+      ctx.strokeStyle = col;
+      ctx.fillStyle = col;
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(sH.x, sH.y); ctx.lineTo(ex, ey); ctx.stroke();
+
+      const ang = Math.atan2(ey - sH.y, ex - sH.x);
+      ctx.beginPath();
+      ctx.moveTo(ex, ey);
+      ctx.lineTo(ex - 10 * Math.cos(ang - 0.45), ey - 10 * Math.sin(ang - 0.45));
+      ctx.lineTo(ex - 10 * Math.cos(ang + 0.45), ey - 10 * Math.sin(ang + 0.45));
+      ctx.closePath();
+      ctx.fill();
+
+      const txt = `${fKg >= 0 ? '+' : ''}${fKg.toFixed(1)} kg (${fKg >= 0 ? 'AUF' : 'ZU'})`;
+      ctx.font = 'bold 10.5px Inter, sans-serif';
+      const tw = ctx.measureText(txt).width;
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+      ctx.beginPath();
+      ctx.roundRect(ex - tw / 2 - 5, ey - 22, tw + 10, 18, 4);
+      ctx.fill();
+      ctx.fillStyle = col;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(txt, ex, ey - 13);
+      ctx.restore();
+    }
+
+    function drawPolyDraft() {
+      if (!state.polyMode || state.polyDraft.length === 0) return;
+      ctx.save();
+      ctx.strokeStyle = '#c084fc';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      const s0 = worldToScreen(state.polyDraft[0].x, state.polyDraft[0].y);
+      ctx.moveTo(s0.x, s0.y);
+      for (let i = 1; i < state.polyDraft.length; i++) {
+        const si = worldToScreen(state.polyDraft[i].x, state.polyDraft[i].y);
+        ctx.lineTo(si.x, si.y);
+      }
+      const sm = worldToScreen(snapVal(state.mouseWorld.x), snapVal(state.mouseWorld.y));
+      ctx.lineTo(sm.x, sm.y);
+      ctx.stroke();
+
+      state.polyDraft.forEach((pt, idx) => {
+        const sp = worldToScreen(pt.x, pt.y);
+        ctx.fillStyle = idx === 0 ? '#22c55e' : '#c084fc';
+        ctx.beginPath(); ctx.arc(sp.x, sp.y, idx === 0 ? 6.5 : 4.5, 0, Math.PI * 2); ctx.fill();
+      });
+      ctx.restore();
+    }
+
+    function drawCAD() {
+      const w = cadCanvas.clientWidth;
+      const h = cadCanvas.clientHeight;
+      ctx.clearRect(0, 0, w, h);
+
+      drawGrid(w, h);
+      drawHeatmap();
+
+      // Fixteile zuerst, dann Klappenteile, dann No-Mount obenauf
+      state.parts.filter(p => getPartRole(p) === 'fixed').forEach(drawPart);
+      state.parts.filter(p => getPartRole(p) === 'flap').forEach(drawPart);
+      state.parts.filter(p => getPartRole(p) === 'nomount').forEach(drawPart);
+
+      // Kollidierende Teile rot umranden
+      if (state.calc) {
+        const ids = new Set(state.calc.curHits.flatMap(h => [h.flapId, h.fixId]));
+        state.parts.filter(p => ids.has(p.id) && !p.hidden).forEach(p => {
+          const sh = getPartWorldShape(p, state.angle);
+          ctx.save();
+          ctx.strokeStyle = '#ff3b30'; ctx.lineWidth = 3;
+          ctx.beginPath();
+          if (sh.type === 'circle') {
+            const s = worldToScreen(sh.cx, sh.cy);
+            ctx.arc(s.x, s.y, sh.r * state.view.zoom, 0, Math.PI * 2);
+          } else {
+            sh.pts.forEach((q, i) => { const s = worldToScreen(q.x, q.y); ctx[i ? 'lineTo' : 'moveTo'](s.x, s.y); });
+            ctx.closePath();
+          }
+          ctx.stroke();
+          ctx.restore();
+        });
+      }
+
+      // Schwerpunkt S
+      if (state.calc && state.calc.totalMass > 0) {
+        const sCog = worldToScreen(state.calc.current.cogW.x, state.calc.current.cogW.y);
+        ctx.save();
+        ctx.strokeStyle = '#facc15';
+        ctx.fillStyle = '#facc15';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.arc(sCog.x, sCog.y, 6, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(sCog.x - 9, sCog.y); ctx.lineTo(sCog.x + 9, sCog.y); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(sCog.x, sCog.y - 9); ctx.lineTo(sCog.x, sCog.y + 9); ctx.stroke();
+        ctx.font = 'bold 10px Inter, sans-serif';
+        ctx.fillText('S', sCog.x + 9, sCog.y - 6);
+        ctx.restore();
+      }
+
+      // Gasdruckfeder & Anlenkpunkte
+      drawGasSpring();
+      const cur = state.calc ? state.calc.current : null;
+      if (cur) {
+        drawHandleForceArrow();
+        drawAnchorPoint(state.spring.ox, state.spring.oy, 'O', '#f8fafc', false, false);
+        drawAnchorPoint(state.spring.ax, state.spring.ay, 'A', '#38bdf8', cur.aColl, state.searchMode === 'fixA');
+        drawAnchorPoint(cur.bw.x, cur.bw.y, 'B', '#22c55e', cur.bColl, state.searchMode === 'fixB');
+        drawAnchorPoint(cur.hw.x, cur.hw.y, 'H', '#d946ef', false, false);
+      }
+
+      drawPolyDraft();
+    }
+
+    // =========================================================================
+    // 9. KRAFT-WINKEL-DIAGRAMM
+    // =========================================================================
+    function drawChart() {
+      const w = chartCanvas.clientWidth;
+      const h = chartCanvas.clientHeight;
+      chartCtx.clearRect(0, 0, w, h);
+
+      const c = state.calc;
+      if (!c || !c.samples || c.samples.length < 2) return;
+
+      const padL = 36, padR = 12, padT = 14, padB = 22;
+      const cw = w - padL - padR;
+      const ch = h - padT - padB;
+
+      const { t1, t2 } = getTargetForcesKg();
+      const maxY = Math.max(5, Math.ceil(Math.max(c.maxAbsForceKg, Math.abs(t1), Math.abs(t2)) * 1.2));
+      const a0 = state.spring.startAngle;
+      const a1 = state.spring.endAngle;
+      const aSpan = (a1 - a0) || 1;
+
+      const xOf = ang => padL + ((ang - a0) / aSpan) * cw;
+      const yOf = kg => padT + ch / 2 - (kg / maxY) * (ch / 2);
+
+      // No-Mount Kollisionsbereiche rot schattieren
+      for (let i = 0; i < c.samples.length - 1; i++) {
+        if (c.samples[i].hasCollision) {
+          const x1 = xOf(c.samples[i].angle);
+          const x2 = xOf(c.samples[i + 1].angle);
+          chartCtx.fillStyle = 'rgba(239, 68, 68, 0.25)';
+          chartCtx.fillRect(Math.min(x1, x2), padT, Math.abs(x2 - x1) + 1, ch);
+        }
+      }
+
+      // Gitter & Nulllinie
+      chartCtx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
+      chartCtx.lineWidth = 1;
+      [maxY, maxY / 2, 0, -maxY / 2, -maxY].forEach(val => {
+        const y = yOf(val);
+        chartCtx.beginPath(); chartCtx.moveTo(padL, y); chartCtx.lineTo(w - padR, y); chartCtx.stroke();
+        chartCtx.fillStyle = '#94a3b8';
+        chartCtx.font = '9.5px Inter, sans-serif';
+        chartCtx.textAlign = 'right';
+        chartCtx.textBaseline = 'middle';
+        chartCtx.fillText(`${Math.round(val)}`, padL - 5, y);
+      });
+
+      const y0 = yOf(0);
+      chartCtx.strokeStyle = 'rgba(241, 245, 249, 0.45)';
+      chartCtx.beginPath(); chartCtx.moveTo(padL, y0); chartCtx.lineTo(w - padR, y0); chartCtx.stroke();
+
+      // Kurve segmentweise (grün > 0, amber < 0)
+      chartCtx.lineWidth = 2.2;
+      for (let i = 1; i < c.samples.length; i++) {
+        const p0 = c.samples[i - 1], p1 = c.samples[i];
+        chartCtx.strokeStyle = ((p0.selfForceKg + p1.selfForceKg) / 2) >= 0 ? '#22c55e' : '#f59e0b';
+        chartCtx.beginPath();
+        chartCtx.moveTo(xOf(p0.angle), yOf(p0.selfForceKg));
+        chartCtx.lineTo(xOf(p1.angle), yOf(p1.selfForceKg));
+        chartCtx.stroke();
+      }
+
+      // Temperaturbereich (gestrichelt)
+      chartCtx.lineWidth = 1.2;
+      chartCtx.setLineDash([4, 3]);
+      [[state.spring.tMin, '#60a5fa'], [state.spring.tMax, '#f87171']].forEach(([t, col]) => {
+        chartCtx.strokeStyle = col;
+        chartCtx.beginPath();
+        c.samples.forEach((s, i) => chartCtx[i ? 'lineTo' : 'moveTo'](xOf(s.angle), yOf(forceAtTemp(s, c, t))));
+        chartCtx.stroke();
+      });
+      chartCtx.setLineDash([]);
+
+      // Kollision Klappe / Fixteil
+      chartCtx.fillStyle = 'rgba(239, 68, 68, 0.25)';
+      new Set(c.flapHits.map(h => h.angle)).forEach(a => chartCtx.fillRect(xOf(a) - 2, padT, 4, ch));
+
+      // Soll-Endlagen (Magenta Punkte)
+      [[a0, t1], [a1, t2]].forEach(([ang, kg]) => {
+        chartCtx.fillStyle = '#d946ef';
+        chartCtx.beginPath();
+        chartCtx.arc(xOf(ang), yOf(kg), 4.5, 0, Math.PI * 2);
+        chartCtx.fill();
+      });
+
+      // Aktueller Winkel-Cursor
+      const xCur = xOf(state.angle);
+      chartCtx.strokeStyle = '#38bdf8';
+      chartCtx.lineWidth = 1.4;
+      chartCtx.setLineDash([3, 3]);
+      chartCtx.beginPath(); chartCtx.moveTo(xCur, padT); chartCtx.lineTo(xCur, padT + ch); chartCtx.stroke();
+      chartCtx.setLineDash([]);
+
+      // X-Achsen-Beschriftung
+      chartCtx.fillStyle = '#94a3b8';
+      chartCtx.font = '9.5px Inter, sans-serif';
+      chartCtx.textAlign = 'center';
+      chartCtx.fillText(`${a0}°`, padL, h - 6);
+      chartCtx.fillText(`${Math.round((a0 + a1) / 2)}°`, padL + cw / 2, h - 6);
+      chartCtx.fillText(`${a1}°`, w - padR, h - 6);
+    }
+
+    // =========================================================================
+    // 10. UI-AKTUALISIERUNG & BAUTEIL-VERWALTUNG
+    // =========================================================================
+    function populateMaterialSelects() {
+      const mainSel = document.getElementById('propMaterial');
+      mainSel.innerHTML = ALL_MATERIALS.map(m => `<option value="${m.id}">${m.name} (${m.density} kg/m³)</option>`).join('');
+
+      const baseHtml = BASE_MATERIALS.map(m => `<option value="${m.id}">${m.name}</option>`).join('');
+      ['swMat1', 'swMat2', 'swMat3'].forEach(id => {
+        document.getElementById(id).innerHTML = baseHtml;
+      });
+    }
+
+    function setTargetRole(role) {
+      state.targetRole = role;
+      document.getElementById('modeFlapBtn').className = role === 'flap' ? 'active-flap' : '';
+      document.getElementById('modeFixedBtn').className = role === 'fixed' ? 'active-fixed' : '';
+      document.getElementById('modeNoMountBtn').className = role === 'nomount' ? 'active-nomount' : '';
+    }
+
+    function addShape(type, worldPos = null) {
+      const role = state.targetRole;
+      const isNoMount = role === 'nomount';
+      const isFixed = role === 'fixed';
+      const mat = isFixed ? ALL_MATERIALS[0] : ALL_MATERIALS[2]; // Stahl für Fix, Alu für Klappe
+
+      let wx = worldPos ? worldPos.x : (isFixed ? -60 : (isNoMount ? -120 : 400));
+      let wy = worldPos ? worldPos.y : (isFixed ? -180 : (isNoMount ? -140 : 25));
+
+      const worldFixed = isFixed || isNoMount;
+      const localPos = worldFixed ? { x: wx, y: wy } : worldToLocal(wx, wy, state.angle);
+
+      const part = {
+        id: state.nextId++,
+        type,
+        role,
+        name: `${isNoMount ? 'Sperrzone' : (isFixed ? 'Rahmen' : SHAPE_NAMES[type])} ${state.nextId - 1}`,
+        materialId: mat.id,
+        density: isNoMount ? 0 : mat.density,
+        color: isNoMount ? '#ef4444' : (isFixed ? '#475569' : mat.color),
+        depth: 1000,
+        x: Math.round(snapVal(localPos.x)),
+        y: Math.round(snapVal(localPos.y)),
+        w: type === 'circle' ? 120 : (isNoMount ? 140 : 240),
+        h: type === 'circle' ? 120 : (isNoMount ? 120 : 50),
+        wall: 4,
+        rot: 0,
+        hidden: false,
+        blockA: true,
+        blockB: true,
+        blockRod: true,
+        attachToFlap: false,
+        margin: 12
+      };
+
+      state.parts.push(part);
+      selectPart(part.id);
+      invalidateHeatmap();
+      updateUI();
+      refreshRecommendations(false);
+    }
+
+    function selectPart(id) {
+      state.selectedPartId = id;
+      renderElementList();
+      syncPropForm();
+      drawCAD();
+    }
+
+    function getSelectedPart() {
+      return state.parts.find(p => p.id === state.selectedPartId) || null;
+    }
+
+    function togglePartVisible(id) {
+      const p = state.parts.find(x => x.id === id);
+      if (!p) return;
+      p.hidden = !p.hidden;
+      invalidateHeatmap();
+      updateUI();
+    }
+
+    function deletePartById(id) {
+      state.parts = state.parts.filter(p => p.id !== id);
+      if (state.selectedPartId === id) state.selectedPartId = state.parts[0] ? state.parts[0].id : null;
+      invalidateHeatmap();
+      updateUI();
+      refreshRecommendations(false);
+    }
+
+    function deleteSelected() {
+      if (state.selectedPartId !== null) deletePartById(state.selectedPartId);
+    }
+
+    function duplicateSelected() {
+      const p = getSelectedPart();
+      if (!p) return;
+      const copy = JSON.parse(JSON.stringify(p));
+      copy.id = state.nextId++;
+      copy.name = `${p.name} (Kopie)`;
+      if (copy.type === 'polygon' && copy.points) {
+        copy.points = copy.points.map(pt => ({ x: pt.x + 30, y: pt.y + 30 }));
+      } else {
+        copy.x += 30; copy.y += 30;
+      }
+      state.parts.push(copy);
+      selectPart(copy.id);
+      invalidateHeatmap();
+      updateUI();
+    }
+
+    function setSelectedRole(newRole) {
+      const p = getSelectedPart();
+      if (!p) return;
+      const wasFixed = isPartWorldFixed(p);
+      p.role = newRole;
+      if (newRole === 'nomount') normalizeNoMountProps(p);
+      const nowFixed = isPartWorldFixed(p);
+
+      // Koordinaten beim Wechsel zwischen Welt- und Klappen-System erhalten
+      if (wasFixed !== nowFixed && state.angle !== 0) {
+        const conv = (x, y) => wasFixed ? worldToLocal(x, y, state.angle) : localToWorld(x, y, state.angle);
+        if (p.type === 'polygon' && p.points) {
+          p.points = p.points.map(pt => conv(pt.x, pt.y));
+        } else {
+          const np = conv(p.x, p.y);
+          p.x = Math.round(np.x); p.y = Math.round(np.y);
+          p.rot = Math.round((p.rot || 0) + (wasFixed ? -state.angle : state.angle));
+        }
+      }
+      invalidateHeatmap();
+      syncPropForm();
+      updateUI();
+      refreshRecommendations(false);
+    }
+
+    function setSelectedAttachToFlap(attach) {
+      const p = getSelectedPart();
+      if (!p) return;
+      const wasFixed = isPartWorldFixed(p);
+      p.attachToFlap = attach;
+      const nowFixed = isPartWorldFixed(p);
+      if (wasFixed !== nowFixed && state.angle !== 0) {
+        const conv = (x, y) => wasFixed ? worldToLocal(x, y, state.angle) : localToWorld(x, y, state.angle);
+        if (p.type === 'polygon' && p.points) {
+          p.points = p.points.map(pt => conv(pt.x, pt.y));
+        } else {
+          const np = conv(p.x, p.y);
+          p.x = Math.round(np.x); p.y = Math.round(np.y);
+        }
+      }
+      invalidateHeatmap();
+      updateUI();
+    }
+
+    function updateSelectedProp(key, val, refreshList = false) {
+      const p = getSelectedPart();
+      if (!p) return;
+      p[key] = val;
+      if (key === 'blockA' || key === 'blockB' || key === 'blockRod' || key === 'margin' || key === 'x' || key === 'y' || key === 'w' || key === 'h') {
+        invalidateHeatmap();
+      }
+      updateUI();
+      if (refreshList) renderElementList();
+      const phys = calcPartPhysics(p);
+      document.getElementById('propAreaReadout').value = `${Math.round(phys.area)} mm²`;
+      document.getElementById('propMassReadout').value = getPartRole(p) === 'nomount' ? '—' : `${phys.massKg.toFixed(2)} kg`;
+    }
+
+    function onMaterialChange() {
+      const p = getSelectedPart();
+      if (!p) return;
+      const id = document.getElementById('propMaterial').value;
+      p.materialId = id;
+      const mat = ALL_MATERIALS.find(m => m.id === id);
+      if (id === 'composite_custom') {
+        if (!p.sandwich) {
+          p.sandwich = [
+            { matId: 'steel', t: 0.75 },
+            { matId: 'eps', t: 40 },
+            { matId: 'steel', t: 0.75 }
+          ];
+        }
+        syncSandwichUI(p);
+        updateSandwich();
+      } else if (mat && id !== 'custom') {
+        p.density = mat.density;
+        p.color = mat.color;
+      }
+      syncPropForm();
+      updateUI();
+    }
+
+    function syncSandwichUI(part) {
+      if (!part.sandwich) return;
+      document.getElementById('swMat1').value = part.sandwich[0].matId;
+      document.getElementById('swT1').value = part.sandwich[0].t;
+      document.getElementById('swMat2').value = part.sandwich[1].matId;
+      document.getElementById('swT2').value = part.sandwich[1].t;
+      document.getElementById('swMat3').value = part.sandwich[2].matId;
+      document.getElementById('swT3').value = part.sandwich[2].t;
+      updateSandwichSummary(part);
+    }
+
+    function updateSandwichSummary(part) {
+      let totalT = 0, massPerM2 = 0;
+      part.sandwich.forEach(layer => {
+        const m = BASE_MATERIALS.find(x => x.id === layer.matId) || BASE_MATERIALS[0];
+        totalT += layer.t;
+        massPerM2 += (layer.t / 1000) * m.density;
+      });
+      const effDensity = totalT > 0 ? massPerM2 / (totalT / 1000) : 0;
+      document.getElementById('swSummary').innerHTML =
+        `Gesamtdicke: <b>${totalT.toFixed(1)} mm</b> · Flächengewicht: <b>${massPerM2.toFixed(2)} kg/m²</b> · Eff. Dichte: <b>${Math.round(effDensity)} kg/m³</b>`;
+      return { totalT, massPerM2, effDensity };
+    }
+
+    function updateSandwich() {
+      const part = getSelectedPart();
+      if (!part) return;
+      part.sandwich = [
+        { matId: document.getElementById('swMat1').value, t: Math.max(0, parseFloat(document.getElementById('swT1').value) || 0) },
+        { matId: document.getElementById('swMat2').value, t: Math.max(0, parseFloat(document.getElementById('swT2').value) || 0) },
+        { matId: document.getElementById('swMat3').value, t: Math.max(0, parseFloat(document.getElementById('swT3').value) || 0) }
+      ];
+      const { effDensity } = updateSandwichSummary(part);
+      part.density = Math.round(effDensity);
+      updateUI();
+      const phys = calcPartPhysics(part);
+      document.getElementById('propMassReadout').value = `${phys.massKg.toFixed(2)} kg`;
+    }
+
+    function syncPropForm() {
+      const p = getSelectedPart();
+      const msg = document.getElementById('noSelectionMsg');
+      const form = document.getElementById('propForm');
+      if (!p) {
+        msg.style.display = 'block';
+        form.style.display = 'none';
+        return;
+      }
+      msg.style.display = 'none';
+      form.style.display = 'grid';
+
+      const role = getPartRole(p);
+      document.getElementById('propRoleFlap').className = role === 'flap' ? 'active-flap' : '';
+      document.getElementById('propRoleFixed').className = role === 'fixed' ? 'active-fixed' : '';
+      document.getElementById('propRoleNoMount').className = role === 'nomount' ? 'active-nomount' : '';
+
+      const isNM = role === 'nomount';
+      document.getElementById('noMountOptionsBox').style.display = isNM ? 'flex' : 'none';
+      if (isNM) {
+        normalizeNoMountProps(p);
+        document.getElementById('propBlockA').checked = !!p.blockA;
+        document.getElementById('propBlockB').checked = !!p.blockB;
+        document.getElementById('propBlockRod').checked = !!p.blockRod;
+        document.getElementById('propAttachToFlap').checked = !!p.attachToFlap;
+        document.getElementById('propMargin').value = p.margin;
+      }
+
+      document.getElementById('grpCollide').style.display = isNM ? 'none' : 'flex';
+      document.getElementById('propCollide').checked = p.collide !== false;
+      document.getElementById('propName').value = p.name || '';
+      document.getElementById('grpMaterial').style.display = isNM ? 'none' : 'flex';
+      document.getElementById('propMaterial').value = p.materialId || 'steel';
+      document.getElementById('sandwichBox').style.display = (!isNM && p.materialId === 'composite_custom') ? 'flex' : 'none';
+      if (!isNM && p.materialId === 'composite_custom') syncSandwichUI(p);
+      document.getElementById('customDensityGroup').style.display = (!isNM && p.materialId === 'custom') ? 'flex' : 'none';
+      document.getElementById('propDensity').value = Math.round(p.density || 0);
+      document.getElementById('propColor').value = p.color || '#38bdf8';
+      document.getElementById('propDepth').value = p.depth || 1000;
+
+      const isPoly = p.type === 'polygon';
+      document.getElementById('grpX').style.display = isPoly ? 'none' : 'flex';
+      document.getElementById('grpY').style.display = isPoly ? 'none' : 'flex';
+      document.getElementById('grpW').style.display = isPoly ? 'none' : 'flex';
+      document.getElementById('grpH').style.display = (isPoly || p.type === 'circle') ? 'none' : 'flex';
+      document.getElementById('grpWall').style.display = p.type === 'hollow' ? 'flex' : 'none';
+      document.getElementById('grpRot').style.display = (isPoly || p.type === 'circle') ? 'none' : 'flex';
+
+      if (!isPoly) {
+        document.getElementById('propX').value = Math.round(p.x);
+        document.getElementById('propY').value = Math.round(p.y);
+        document.getElementById('propW').value = Math.round(p.w);
+        document.getElementById('propH').value = Math.round(p.h);
+        document.getElementById('propWall').value = p.wall || 4;
+        document.getElementById('propRot').value = Math.round(p.rot || 0);
+      }
+
+      const phys = calcPartPhysics(p);
+      document.getElementById('propAreaReadout').value = `${Math.round(phys.area)} mm²`;
+      document.getElementById('propMassReadout').value = isNM ? '—' : `${phys.massKg.toFixed(2)} kg`;
+    }
+
+    function renderElementList() {
+      const list = document.getElementById('elementList');
+      const countEl = document.getElementById('partCountLabel');
+      if (!list) return;
+      if (countEl) countEl.textContent = state.parts.length;
+      list.innerHTML = '';
+
+      state.parts.forEach(p => {
+        const role = getPartRole(p);
+        const row = document.createElement('div');
+        row.className = `element-row${p.id === state.selectedPartId ? ' selected' : ''}${p.hidden ? ' hidden-part' : ''}`;
+        row.onclick = () => selectPart(p.id);
+
+        const roleBadge = role === 'nomount'
+          ? `<span class="role-badge role-nomount">${getNoMountBadgeText(p)}</span>`
+          : role === 'fixed'
+            ? '<span class="role-badge role-fixed">Fix</span>'
+            : '<span class="role-badge role-flap">Klappe</span>';
+
+        const massTxt = role === 'nomount' ? '' : `${(p._mass || 0).toFixed(1)} kg`;
+
+        row.innerHTML = `
+          <div class="element-row-left">
+            <span class="color-dot" style="background:${p.color || '#38bdf8'}"></span>
+            <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:600;">${p.name || 'Bauteil'}</span>
+          </div>
+          <div style="display:flex; align-items:center; gap:4px; flex-shrink:0;">
+            ${massTxt ? `<span style="font-size:10px; color:var(--text-muted);">${massTxt}</span>` : ''}
+            ${roleBadge}
+            <div class="row-actions">
+              <button class="icon-btn" title="${p.hidden ? 'Einblenden' : 'Ausblenden'}" onclick="event.stopPropagation(); togglePartVisible(${p.id})">${p.hidden ? '👁️‍🗨️' : '👁️'}</button>
+              <button class="icon-btn" title="Löschen" onclick="event.stopPropagation(); deletePartById(${p.id})">✕</button>
+            </div>
+          </div>
+        `;
+        list.appendChild(row);
+      });
+    }
+
+    function syncPivotInputs() {
+      document.getElementById('spOx').value = state.spring.ox;
+      document.getElementById('spOy').value = state.spring.oy;
+    }
+
+    function onPivotInput(key, val) {
+      const num = parseFloat(val);
+      if (isNaN(num)) return; // z. B. nur "-" getippt
+      state.spring[key] = num;
+      invalidateHeatmap();
+      updateUI();
+      refreshRecommendations(false);
+    }
+
+    function onSpringNum(key, val, min = -Infinity, clearable = false) {
+      const num = parseFloat(val);
+      if (!Number.isFinite(num)) {
+        if (!clearable || val !== '') return;
+        state.spring[key] = null;
+        updateUI();
+        return;
+      }
+      state.spring[key] = Math.max(min, num);
+      invalidateHeatmap();
+      updateUI();
+    }
+
+    function onSpringFlag(key, on) {
+      state.spring[key] = on;
+      invalidateHeatmap();
+      updateUI();
+    }
+
+    function syncSpringInputs() {
+      syncPivotInputs();
+      const s = state.spring;
+      [['spTemp', s.temp], ['spTMin', s.tMin], ['spTMax', s.tMax], ['spTol', s.mountTol], ['spHinge', s.hingeR], ['spStroke', s.stroke ?? ''], ['spFric', s.friction]]
+        .forEach(([id, v]) => document.getElementById(id).value = v);
+      [['chkAirA', s.airA], ['chkAirB', s.airB], ['chkColl', s.collCheck]]
+        .forEach(([id, v]) => document.getElementById(id).checked = v);
+      const sp = state.spring;
+      document.getElementById('spCount').value = sp.count;
+      document.getElementById('spF1').value = Math.round(sp.f1);
+      document.getElementById('spProg').value = sp.progression;
+      document.getElementById('spStartA').value = sp.startAngle;
+      document.getElementById('spEndA').value = sp.endAngle;
+      document.getElementById('spTargetLen').value = (sp.targetLength && sp.targetLength > 0) ? Math.round(sp.targetLength) : '';
+
+      document.getElementById('t1Kg').value = state.targets.target1Kg;
+      document.getElementById('t1Dir').value = state.targets.target1Dir;
+      document.getElementById('t2Kg').value = state.targets.target2Kg;
+      document.getElementById('t2Dir').value = state.targets.target2Dir;
+      document.getElementById('chkRespectNoMount').checked = state.respectNoMount;
+
+      document.getElementById('lblEnd1A').textContent = `${sp.startAngle}°`;
+      document.getElementById('lblEnd2A').textContent = `${sp.endAngle}°`;
+
+      const slider = document.getElementById('angleSlider');
+      slider.min = Math.min(sp.startAngle, sp.endAngle);
+      slider.max = Math.max(sp.startAngle, sp.endAngle);
+      state.angle = Math.max(parseFloat(slider.min), Math.min(parseFloat(slider.max), state.angle));
+      slider.value = state.angle;
+      document.getElementById('angleReadout').textContent = `${state.angle.toFixed(1)}°`;
+    }
+
+    function onAngleRangeChange() {
+      const a = parseFloat(document.getElementById('spStartA').value);
+      const b = parseFloat(document.getElementById('spEndA').value);
+      if (!Number.isFinite(a) || !Number.isFinite(b)) return; // Eingabe noch unvollständig
+      state.spring.startAngle = a;
+      state.spring.endAngle = b;
+      syncSpringInputs();
+      invalidateHeatmap();
+      updateUI();
+    }
+
+    function onTargetLengthChange(val) {
+      const num = parseFloat(val);
+      state.spring.targetLength = (!isNaN(num) && num >= 100) ? num : null;
+      invalidateHeatmap();
+      updateUI();
+    }
+
+    function clearTargetLength() {
+      state.spring.targetLength = null;
+      state.spring.stroke = null;
+      document.getElementById('spTargetLen').value = '';
+      document.getElementById('spStroke').value = '';
+      invalidateHeatmap();
+      updateUI();
+      showToast('Dämpferlänge ist wieder frei wählbar.');
+    }
+
+    function updateKPIsAndAlerts() {
+      const c = state.calc;
+      if (!c) return;
+
+      document.getElementById('kpiMass').textContent = `${c.totalMass.toFixed(2)} kg`;
+      document.getElementById('kpiCog').textContent = `S: (${Math.round(c.cogLocal.x)} / ${Math.round(c.cogLocal.y)}) mm`;
+
+      const fH = c.current.selfForceKg;
+      const fHN = fH * G;
+      const dirTxt = Math.abs(fH) < 0.15 ? 'neutral' : (fH > 0 ? 'drückt AUF' : 'drückt ZU');
+      document.getElementById('kpiForceH').textContent = `${fH >= 0 ? '+' : ''}${fH.toFixed(1)} kg`;
+      document.getElementById('kpiForceH').style.color = Math.abs(fH) < 0.15 ? '#f1f5f9' : (fH > 0 ? '#4ade80' : '#fbbf24');
+      document.getElementById('kpiForceHSub').textContent = `${Math.round(fHN)} N (${dirTxt})`;
+
+      document.getElementById('kpiLen').textContent = `${Math.round(c.lMin)} / ${Math.round(c.lMax)} mm`;
+      document.getElementById('kpiStroke').textContent = `Hub: ${Math.round(c.stroke)} mm (F2: ${Math.round(c.f2)} N)`;
+
+      document.getElementById('kpiTipping').textContent = c.tippingAngle !== null ? `${c.tippingAngle.toFixed(1)}°` : 'Keiner';
+      document.getElementById('kpiEndForces').textContent =
+        `E1: ${c.end1.selfForceKg >= 0 ? '+' : ''}${c.end1.selfForceKg.toFixed(1)} | E2: ${c.end2.selfForceKg >= 0 ? '+' : ''}${c.end2.selfForceKg.toFixed(1)} kg`;
+
+      // Plausibilitäts-Meldungen
+      const box = document.getElementById('plausibilityList');
+      const alerts = [];
+
+      if (c.aViolations.length > 0) {
+        alerts.push({ cls: 'alert-err', txt: `🚫 Punkt A liegt in Sperrzone "${c.aViolations[0].name}"!` });
+      }
+      if (c.bFirstCollision) {
+        alerts.push({ cls: 'alert-err', txt: `🚫 Punkt B kollidiert mit "${c.bFirstCollision.name}" bei ${c.bFirstCollision.angle.toFixed(0)}°!` });
+      }
+      if (c.rodFirstCollision) {
+        alerts.push({ cls: 'alert-err', txt: `🚫 Feder/Stange kollidiert mit "${c.rodFirstCollision.name}" bei ${c.rodFirstCollision.angle.toFixed(0)}°!` });
+      }
+      const real = realSpring();
+      if (real) {
+        if (c.lMax > real.len + 2) alerts.push({ cls: 'alert-err', txt: `⚠️ Feder zu kurz: ${Math.round(c.lMax)} mm nötig, sie hat ${real.len} mm.` });
+        if (c.lMin < real.len - real.stroke + 3) alerts.push({ cls: 'alert-err', txt: `⚠️ Feder geht auf Anschlag: ${Math.round(c.lMin)} mm nötig, sie schafft ${real.len - real.stroke} mm (3 mm Reserve).` });
+      } else if (state.spring.targetLength && state.spring.targetLength > 0) {
+        const tl = state.spring.targetLength;
+        if (c.lMax > tl + 5) {
+          alerts.push({ cls: 'alert-err', txt: `⚠️ Benötigte Länge (${Math.round(c.lMax)} mm) > Dämpfer-Vorgabe (${Math.round(tl)} mm)!` });
+        } else if (c.lMin < 0.56 * tl + 25) {
+          alerts.push({ cls: 'alert-warn', txt: `⚠️ L_min (${Math.round(c.lMin)} mm) zu kurz für ${Math.round(tl)} mm Dämpfer!` });
+        }
+      }
+      if (!c.hubFeasible && !real) {
+        alerts.push({ cls: 'alert-warn', txt: `⚠️ Hub-Verhältnis kritisch (L_min ${Math.round(c.lMin)} mm < ${Math.round(c.minRequiredLMin)} mm).` });
+      }
+      if (c.springFirstHit) {
+        alerts.push({ cls: 'alert-err', txt: `💥 Feder kollidiert mit Fixteil "${c.springFirstHit.name}" bei ${c.springFirstHit.angle.toFixed(0)}°!` });
+      }
+      if (c.flapHits.length) {
+        const h = c.flapHits[0];
+        alerts.push({ cls: 'alert-err', txt: `💥 "${h.flapName}" stößt an "${h.fixName}" ab ${h.angle.toFixed(0)}°!` });
+      }
+      const sp = state.spring;
+      if (!sp.airA && !onPart(sp.ax, sp.ay, 'fixed')) alerts.push({ cls: 'alert-warn', txt: '⚠️ Punkt A liegt in der Luft (kein Fixteil in der Nähe).' });
+      if (!sp.airB && !onPart(sp.bx, sp.by, 'flap')) alerts.push({ cls: 'alert-warn', txt: '⚠️ Punkt B liegt in der Luft (kein Klappenteil in der Nähe).' });
+      if (alerts.length === 0) {
+        alerts.push({ cls: 'alert-ok', txt: '✓ Geometrie, Hub und Sperrzonen sind plausibel.' });
+      }
+
+      box.innerHTML = alerts.map(a => `<div class="alert-box ${a.cls}">${a.txt.replace(/</g, '&lt;')}</div>`).join('');
+    }
+
+    function updateUI() {
+      runPhysics();
+      renderElementList();
+      updateKPIsAndAlerts();
+      updateSpecSheet();
+      drawCAD();
+      drawChart();
+      autoSave();
+    }
+
+    // =========================================================================
+    // 11. POLYGON-ZEICHENWERKZEUG
+    // =========================================================================
+    function togglePolygonMode() {
+      state.polyMode = !state.polyMode;
+      state.polyDraft = [];
+      document.getElementById('polyToolBtn').classList.toggle('active-tool', state.polyMode);
+      document.getElementById('polyBanner').style.display = state.polyMode ? 'flex' : 'none';
+      drawCAD();
+    }
+
+    function finishPolygon() {
+      if (state.polyDraft.length < 3) {
+        showToast('Mindestens 3 Punkte für ein Polygon erforderlich.');
+        return;
+      }
+      const role = state.targetRole;
+      const isNM = role === 'nomount';
+      const isFix = role === 'fixed';
+      const worldFixed = isFix || isNM;
+      const pts = state.polyDraft.map(pt => worldFixed ? { x: pt.x, y: pt.y } : worldToLocal(pt.x, pt.y, state.angle));
+      const mat = isFix ? ALL_MATERIALS[0] : ALL_MATERIALS[2];
+
+      const part = {
+        id: state.nextId++,
+        type: 'polygon',
+        role,
+        name: `${isNM ? 'Sperrzone-Poly' : (isFix ? 'Rahmen-Poly' : 'Polygon')} ${state.nextId - 1}`,
+        materialId: mat.id,
+        density: isNM ? 0 : mat.density,
+        color: isNM ? '#ef4444' : (isFix ? '#475569' : mat.color),
+        depth: 1000,
+        points: pts,
+        hidden: false,
+        blockA: true,
+        blockB: true,
+        blockRod: true,
+        attachToFlap: false,
+        margin: 12
+      };
+
+      state.parts.push(part);
+      state.polyMode = false;
+      state.polyDraft = [];
+      document.getElementById('polyToolBtn').classList.remove('active-tool');
+      document.getElementById('polyBanner').style.display = 'none';
+      selectPart(part.id);
+      invalidateHeatmap();
+      updateUI();
+      refreshRecommendations(false);
+    }
+
+    function cancelPolygon() {
+      state.polyMode = false;
+      state.polyDraft = [];
+      document.getElementById('polyToolBtn').classList.remove('active-tool');
+      document.getElementById('polyBanner').style.display = 'none';
+      drawCAD();
+    }
+
+    // =========================================================================
+    // 12. INTERAKTION (MAUS, TOUCH, DRAG & DROP, ZOOM, PAN)
+    // =========================================================================
+    function getPointerScreen(e) {
+      const rect = cadCanvas.getBoundingClientRect();
+      return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+    }
+
+    function hitTestPart(wx, wy) {
+      const order = [
+        ...state.parts.filter(p => getPartRole(p) === 'nomount').reverse(),
+        ...state.parts.filter(p => getPartRole(p) === 'flap').reverse(),
+        ...state.parts.filter(p => getPartRole(p) === 'fixed').reverse()
+      ];
+      for (const p of order) {
+        if (p.hidden) continue;
+        const sh = getPartWorldShape(p, state.angle);
+        if (pointInWorldShape(wx, wy, sh, 4 / state.view.zoom)) return p;
+      }
+      return null;
+    }
+
+    function handlePointerDown(e) {
+      if (e.button === 2) return; // Rechtsklick separat
+      const sc = getPointerScreen(e);
+      const wpt = screenToWorld(sc.x, sc.y);
+      const k = e.pointerType === 'touch' ? 1.8 : 1; // Finger braucht größere Trefferfläche
+      state.mouseWorld = wpt;
+      state.dragStartScreen = sc;
+
+      // Panning (mittlere Maustaste oder Leertaste)
+      if (e.button === 1 || state.spaceDown) {
+        state.dragMode = 'pan';
+        state.dragStartData = { offsetX: state.view.offsetX, offsetY: state.view.offsetY };
+        return;
+      }
+
+      // Polygon-Zeichnen
+      if (state.polyMode) {
+        state.tapAction = () => {
+          if (state.polyDraft.length >= 3) {
+            const s0 = worldToScreen(state.polyDraft[0].x, state.polyDraft[0].y);
+            if (Math.hypot(sc.x - s0.x, sc.y - s0.y) < 14 * k) { finishPolygon(); return; }
+          }
+          state.polyDraft.push({ x: snapVal(wpt.x), y: snapVal(wpt.y) });
+          drawCAD();
+        };
+        return;
+      }
+
+      // 1. Anlenkpunkte A, B, H prüfen
+      const cur = state.calc ? state.calc.current : null;
+      if (cur) {
+        const sA = worldToScreen(state.spring.ax, state.spring.ay);
+        const sB = worldToScreen(cur.bw.x, cur.bw.y);
+        const sH = worldToScreen(cur.hw.x, cur.hw.y);
+        if (Math.hypot(sc.x - sA.x, sc.y - sA.y) <= 15 * k) {
+          state.dragMode = 'anchorA'; return;
+        }
+        if (Math.hypot(sc.x - sB.x, sc.y - sB.y) <= 15 * k) {
+          state.dragMode = 'anchorB'; return;
+        }
+        if (Math.hypot(sc.x - sH.x, sc.y - sH.y) <= 15 * k) {
+          state.dragMode = 'anchorH'; return;
+        }
+        const sO = worldToScreen(state.spring.ox, state.spring.oy);
+        if (Math.hypot(sc.x - sO.x, sc.y - sO.y) <= 15 * k) {
+          state.dragMode = 'anchorO'; return;
+        }
+      }
+
+      // 2. Heatmap-Klick (setzt A oder B direkt in grüne/gelbe Zone)
+      if (state.showHeatmap && state.heatmapData) {
+        const hm = state.heatmapData;
+        const clickLocal = hm.target === 'B' ? worldToLocal(wpt.x, wpt.y, state.angle) : wpt;
+        let closest = null, bestD = Infinity;
+        for (const cell of hm.cells) {
+          if (!cell.res) continue;
+          const d = Math.hypot(clickLocal.x - cell.x, clickLocal.y - cell.y);
+          if (d < cell.step * 0.75 && d < bestD) { bestD = d; closest = cell; }
+        }
+        if (closest && closest.res) {
+          state.tapAction = () => applyVariant(closest.res, `🗺️ Aus Heatmap übernommen (${hm.target})`);
+          state.dragMode = 'pan';
+          state.dragStartData = { offsetX: state.view.offsetX, offsetY: state.view.offsetY };
+          return;
+        }
+      }
+
+      // 3. Griffpunkte des ausgewählten Bauteils
+      const sel = getSelectedPart();
+      if (sel && !sel.hidden) {
+        const worldFixed = isPartWorldFixed(sel);
+        const toW = (lx, ly) => worldFixed ? { x: lx, y: ly } : localToWorld(lx, ly, state.angle);
+
+        if (sel.type === 'polygon' && sel.points) {
+          for (let i = 0; i < sel.points.length; i++) {
+            const sp = worldToScreen(toW(sel.points[i].x, sel.points[i].y).x, toW(sel.points[i].x, sel.points[i].y).y);
+            if (Math.hypot(sc.x - sp.x, sc.y - sp.y) <= 11 * k) {
+              state.dragMode = 'polyVertex';
+              state.polyVertexIdx = i;
+              return;
+            }
+          }
+          // Kantenmitte -> neuen Punkt einfügen
+          for (let i = 0; i < sel.points.length; i++) {
+            const p0 = sel.points[i], p1 = sel.points[(i + 1) % sel.points.length];
+            const mw = toW((p0.x + p1.x) / 2, (p0.y + p1.y) / 2);
+            const ms = worldToScreen(mw.x, mw.y);
+            if (Math.hypot(sc.x - ms.x, sc.y - ms.y) <= 9 * k) {
+              sel.points.splice(i + 1, 0, { x: (p0.x + p1.x) / 2, y: (p0.y + p1.y) / 2 });
+              state.dragMode = 'polyVertex';
+              state.polyVertexIdx = i + 1;
+              updateUI();
+              return;
+            }
+          }
+        } else {
+          const handles = getResizeHandlesScreen(sel);
+          for (const h of handles) {
+            if (Math.hypot(sc.x - h.x, sc.y - h.y) <= 10 * k) {
+              state.dragMode = 'resizePart';
+              state.resizeHandle = h.id;
+              state.dragStartData = { x: sel.x, y: sel.y, w: sel.w, h: sel.h };
+              return;
+            }
+          }
+        }
+      }
+
+      // 4. Bauteil anklicken / verschieben
+      const hit = hitTestPart(wpt.x, wpt.y);
+      if (hit) {
+        selectPart(hit.id);
+        state.dragMode = 'movePart';
+        const worldFixed = isPartWorldFixed(hit);
+        const startLocal = worldFixed ? wpt : worldToLocal(wpt.x, wpt.y, state.angle);
+        state.dragStartData = {
+          startLocal,
+          origX: hit.x, origY: hit.y,
+          origPoints: hit.points ? hit.points.map(pt => ({ ...pt })) : null
+        };
+      } else {
+        // Freie Fläche -> Panning
+        state.dragMode = 'pan';
+        state.dragStartData = { offsetX: state.view.offsetX, offsetY: state.view.offsetY };
+      }
+    }
+
+    function handlePointerMove(e) {
+      const sc = getPointerScreen(e);
+      const wpt = screenToWorld(sc.x, sc.y);
+      state.mouseWorld = wpt;
+      document.getElementById('coordReadout').textContent = `X: ${Math.round(wpt.x)} mm | Y: ${Math.round(wpt.y)} mm`;
+
+      if (state.polyMode) {
+        drawCAD();
+        return;
+      }
+      if (!state.dragMode) return;
+
+      if (state.dragMode === 'pan') {
+        state.view.offsetX = state.dragStartData.offsetX + (sc.x - state.dragStartScreen.x);
+        state.view.offsetY = state.dragStartData.offsetY + (sc.y - state.dragStartScreen.y);
+        drawCAD();
+        return;
+      }
+
+      if (state.dragMode === 'anchorO') {
+        state.spring.ox = snapVal(wpt.x);
+        state.spring.oy = snapVal(wpt.y);
+        syncPivotInputs();
+        invalidateHeatmap();
+        updateUI();
+        return;
+      }
+
+      if (state.dragMode === 'anchorA') {
+        state.spring.ax = snapVal(wpt.x);
+        state.spring.ay = snapVal(wpt.y);
+        invalidateHeatmap();
+        updateUI();
+        return;
+      }
+
+      if (state.dragMode === 'anchorB') {
+        const lp = worldToLocal(wpt.x, wpt.y, state.angle);
+        state.spring.bx = snapVal(lp.x);
+        state.spring.by = snapVal(lp.y);
+        invalidateHeatmap();
+        updateUI();
+        return;
+      }
+
+      if (state.dragMode === 'anchorH') {
+        const lp = worldToLocal(wpt.x, wpt.y, state.angle);
+        state.spring.hx = snapVal(lp.x);
+        state.spring.hy = snapVal(lp.y);
+        updateUI();
+        return;
+      }
+
+      const sel = getSelectedPart();
+      if (!sel) return;
+      const worldFixed = isPartWorldFixed(sel);
+      const curLocal = worldFixed ? wpt : worldToLocal(wpt.x, wpt.y, state.angle);
+
+      if (state.dragMode === 'movePart') {
+        const dx = curLocal.x - state.dragStartData.startLocal.x;
+        const dy = curLocal.y - state.dragStartData.startLocal.y;
+        if (sel.type === 'polygon' && state.dragStartData.origPoints) {
+          sel.points = state.dragStartData.origPoints.map(pt => ({ x: snapVal(pt.x + dx), y: snapVal(pt.y + dy) }));
+        } else {
+          sel.x = snapVal(state.dragStartData.origX + dx);
+          sel.y = snapVal(state.dragStartData.origY + dy);
+        }
+        invalidateHeatmap();
+        syncPropForm();
+        updateUI();
+      } else if (state.dragMode === 'polyVertex' && sel.points && sel.points[state.polyVertexIdx]) {
+        sel.points[state.polyVertexIdx] = { x: snapVal(curLocal.x), y: snapVal(curLocal.y) };
+        invalidateHeatmap();
+        updateUI();
+      } else if (state.dragMode === 'resizePart') {
+        if (sel.type === 'circle') {
+          const r = Math.max(10, Math.hypot(curLocal.x - sel.x, curLocal.y - sel.y));
+          sel.w = snapVal(r * 2);
+          sel.h = sel.w;
+        } else {
+          const dx = Math.abs(curLocal.x - sel.x) * 2;
+          const dy = Math.abs(curLocal.y - sel.y) * 2;
+          sel.w = Math.max(10, snapVal(dx));
+          sel.h = Math.max(10, snapVal(dy));
+        }
+        invalidateHeatmap();
+        syncPropForm();
+        updateUI();
+      }
+    }
+
+    function handlePointerUp() {
+      state.dragMode = null;
+      state.resizeHandle = null;
+      state.polyVertexIdx = -1;
+    }
+
+    function zoomCanvas(factor, centerScreen = null) {
+      const cx = centerScreen ? centerScreen.x : cadCanvas.clientWidth / 2;
+      const cy = centerScreen ? centerScreen.y : cadCanvas.clientHeight / 2;
+      const before = screenToWorld(cx, cy);
+      state.view.zoom = Math.max(0.12, Math.min(3.0, state.view.zoom * factor));
+      const after = worldToScreen(before.x, before.y);
+      state.view.offsetX += cx - after.x;
+      state.view.offsetY += cy - after.y;
+      drawCAD();
+    }
+
+    function resetView() {
+      const sp = state.spring;
+      const pts = [{ x: sp.ox, y: sp.oy }, { x: sp.ax, y: sp.ay }];
+      const n = 6;
+      for (let i = 0; i <= n; i++) {
+        const a = sp.startAngle + (sp.endAngle - sp.startAngle) * i / n;
+        pts.push(localToWorld(sp.bx, sp.by, a), localToWorld(sp.hx, sp.hy, a));
+        state.parts.filter(p => !p.hidden).forEach(p => {
+          const sh = getPartWorldShape(p, a);
+          if (sh.type === 'circle') pts.push({ x: sh.cx - sh.r, y: sh.cy - sh.r }, { x: sh.cx + sh.r, y: sh.cy + sh.r });
+          else pts.push(...sh.pts);
+        });
+      }
+      const xs = pts.map(q => q.x), ys = pts.map(q => q.y);
+      const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+      const w = cadCanvas.clientWidth, h = cadCanvas.clientHeight;
+      const top = window.matchMedia('(max-width: 800px)').matches ? 44 : 56; // Platz für die Werkzeugleiste
+      const z = Math.max(0.12, Math.min(1.2, (w - 30) / (x1 - x0 || 1), (h - top - 20) / (y1 - y0 || 1)));
+      state.view.zoom = z;
+      state.view.offsetX = w / 2 - (x0 + x1) / 2 * z;
+      state.view.offsetY = top + (h - top) / 2 + (y0 + y1) / 2 * z;
+      drawCAD();
+    }
+
+    // Event-Bindings (Maus, Stift und Finger über Pointer Events)
+    const pointers = new Map();
+    let gesture = null, pressStart = null, longTimer = null, moved = false, backup = null;
+
+    function twoFingers() {
+      const [a, b] = [...pointers.values()];
+      return { dist: Math.hypot(a.x - b.x, a.y - b.y) || 1, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    }
+
+    function removeVertexAt(sc, radius) {
+      const sel = getSelectedPart();
+      if (!sel || sel.type !== 'polygon' || !sel.points || sel.points.length <= 3) return false;
+      const fixed = isPartWorldFixed(sel);
+      const i = sel.points.findIndex(q => {
+        const w = fixed ? q : localToWorld(q.x, q.y, state.angle);
+        const s = worldToScreen(w.x, w.y);
+        return Math.hypot(sc.x - s.x, sc.y - s.y) <= radius;
+      });
+      if (i < 0) return false;
+      sel.points.splice(i, 1);
+      state.dragMode = null;
+      invalidateHeatmap();
+      updateUI();
+      showToast('Polygon-Eckpunkt entfernt.');
+      return true;
+    }
+
+    cadCanvas.addEventListener('pointerdown', e => {
+      if (e.button === 2) return;
+      cadCanvas.setPointerCapture(e.pointerId);
+      const sc = getPointerScreen(e);
+      pointers.set(e.pointerId, sc);
+      clearTimeout(longTimer);
+      if (pointers.size === 2) {
+        // Zwei Finger: begonnenes Verschieben zurücknehmen und zoomen
+        if (moved && backup && state.dragMode !== 'pan') applyLoadedProject(JSON.parse(backup));
+        state.dragMode = null; state.tapAction = null;
+        gesture = twoFingers();
+        return;
+      }
+      if (pointers.size > 2) return;
+      pressStart = sc; moved = false;
+      state.tapAction = null;
+      backup = snapshot();
+      handlePointerDown(e);
+      if (e.pointerType === 'touch') {
+        longTimer = setTimeout(() => removeVertexAt(sc, 22), 600);
+      }
+    });
+
+    cadCanvas.addEventListener('pointermove', e => {
+      const sc = getPointerScreen(e);
+      if (pointers.has(e.pointerId)) pointers.set(e.pointerId, sc);
+      if (gesture && pointers.size >= 2) {
+        const g = twoFingers();
+        zoomCanvas(g.dist / gesture.dist, gesture);
+        state.view.offsetX += g.x - gesture.x;
+        state.view.offsetY += g.y - gesture.y;
+        gesture = g;
+        drawCAD();
+        return;
+      }
+      if (gesture) return;
+      if (pointers.has(e.pointerId) && !moved) {
+        // Kleines Zittern ist noch kein Ziehen
+        if (Math.hypot(sc.x - pressStart.x, sc.y - pressStart.y) < (e.pointerType === 'touch' ? 9 : 3)) return;
+        moved = true;
+        clearTimeout(longTimer);
+      }
+      handlePointerMove(e);
+    });
+
+    function endPointer(e) {
+      if (!pointers.delete(e.pointerId)) return;
+      clearTimeout(longTimer);
+      if (gesture) {
+        if (pointers.size === 0) gesture = null;
+        return;
+      }
+      const tap = state.tapAction;
+      state.tapAction = null;
+      handlePointerUp();
+      if (tap && !moved && e.type === 'pointerup') tap();
+      commitHistory();
+    }
+    cadCanvas.addEventListener('pointerup', endPointer);
+    cadCanvas.addEventListener('pointercancel', endPointer);
+
+    cadCanvas.addEventListener('dblclick', () => {
+      if (state.polyMode && state.polyDraft.length >= 3) finishPolygon();
+    });
+
+    cadCanvas.addEventListener('contextmenu', e => {
+      e.preventDefault();
+      const sel = getSelectedPart();
+      if (sel && sel.type === 'polygon' && sel.points && sel.points.length > 3) {
+        const sc = getPointerScreen(e);
+        const worldFixed = isPartWorldFixed(sel);
+        const toW = (lx, ly) => worldFixed ? { x: lx, y: ly } : localToWorld(lx, ly, state.angle);
+        for (let i = 0; i < sel.points.length; i++) {
+          const wpt = toW(sel.points[i].x, sel.points[i].y);
+          const spt = worldToScreen(wpt.x, wpt.y);
+          if (Math.hypot(sc.x - spt.x, sc.y - spt.y) <= 12) {
+            sel.points.splice(i, 1);
+            invalidateHeatmap();
+            updateUI();
+            showToast('Polygon-Eckpunkt entfernt.');
+            return;
+          }
+        }
+      }
+    });
+
+    cadCanvas.addEventListener('wheel', e => {
+      e.preventDefault();
+      const sc = getPointerScreen(e);
+      zoomCanvas(e.deltaY < 0 ? 1.12 : 1 / 1.12, sc);
+    }, { passive: false });
+
+    // Drag & Drop aus der Formen-Palette
+    document.querySelectorAll('.shape-btn').forEach(btn => {
+      btn.addEventListener('dragstart', e => {
+        e.dataTransfer.setData('text/plain', btn.dataset.shape);
+      });
+    });
+
+    const dropZone = document.getElementById('dropZone');
+    dropZone.addEventListener('dragover', e => e.preventDefault());
+    dropZone.addEventListener('drop', e => {
+      e.preventDefault();
+      const shape = e.dataTransfer.getData('text/plain');
+      if (!shape) return;
+      const rect = cadCanvas.getBoundingClientRect();
+      const wpt = screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
+      addShape(shape, wpt);
+    });
+
+    // Tastaturkürzel
+    window.addEventListener('keydown', e => {
+      const k = e.key.toLowerCase();
+      const typing = e.target.tagName === 'INPUT' && ['text', 'number'].includes(e.target.type);
+      if ((e.ctrlKey || e.metaKey) && !typing && (k === 'z' || k === 'y')) {
+        e.preventDefault();
+        if (k === 'y' || e.shiftKey) redo(); else undo();
+        return;
+      }
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+      if (e.code === 'Space') { state.spaceDown = true; cadCanvas.style.cursor = 'grab'; }
+      if (e.key === 'Enter' && state.polyMode) finishPolygon();
+      if (e.key === 'Escape' && state.polyMode) cancelPolygon();
+      if ((e.key === 'Delete' || e.key === 'Backspace') && state.selectedPartId !== null) deleteSelected();
+    });
+
+    window.addEventListener('keyup', e => {
+      if (e.code === 'Space') { state.spaceDown = false; cadCanvas.style.cursor = 'crosshair'; }
+    });
+
+    // =========================================================================
+    // 13. ANIMATION, SPEICHERN, LADEN & BEISPIELPROJEKT
+    // =========================================================================
+    function togglePlay() {
+      state.isPlaying = !state.isPlaying;
+      const btn = document.getElementById('playBtn');
+      btn.textContent = state.isPlaying ? '⏸ Pause' : '▶ Play';
+      btn.className = state.isPlaying ? 'danger' : 'primary';
+    }
+
+    function onAngleSlider(val) {
+      state.angle = parseFloat(val) || 0;
+      document.getElementById('angleReadout').textContent = `${state.angle.toFixed(1)}°`;
+      updateUI();
+    }
+
+    let lastFrameTime = performance.now();
+    function animateLoop(now) {
+      const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+      lastFrameTime = now;
+
+      if (state.isPlaying) {
+        const minA = Math.min(state.spring.startAngle, state.spring.endAngle);
+        const maxA = Math.max(state.spring.startAngle, state.spring.endAngle);
+        const span = Math.max(1, maxA - minA);
+        state.angle += state.animDir * state.animSpeed * 38 * dt;
+        if (state.angle >= maxA) { state.angle = maxA; state.animDir = -1; }
+        else if (state.angle <= minA) { state.angle = minA; state.animDir = 1; }
+        document.getElementById('angleSlider').value = state.angle;
+        document.getElementById('angleReadout').textContent = `${state.angle.toFixed(1)}°`;
+        runPhysics();
+        updateKPIsAndAlerts();
+        drawCAD();
+        drawChart();
+      }
+      requestAnimationFrame(animateLoop);
+    }
+
+    function setTab(tab) {
+      document.body.dataset.tab = tab;
+      document.querySelectorAll('.tabbar button').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      drawChart_resize();
+    }
+
+    // Diagramm neu dimensionieren, wenn es sichtbar wird
+    function drawChart_resize() {
+      if (chartCanvas.clientWidth) resizeCanvases();
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.remove('show'), 2800);
+    }
+
+    function getSerializableProject() {
+      return {
+        version: 6,
+        parts: state.parts,
+        nextId: state.nextId,
+        spring: state.spring,
+        targets: state.targets,
+        searchMode: state.searchMode,
+        respectNoMount: state.respectNoMount
+      };
+    }
+
+    const hist = { list: [], pos: -1, timer: null };
+
+    function snapshot() {
+      return JSON.stringify(getSerializableProject(), (k, v) => k[0] === '_' ? undefined : v);
+    }
+
+    function commitHistory() {
+      clearTimeout(hist.timer);
+      hist.timer = null;
+      if (state.dragMode && state.dragMode !== 'pan') return; // erst beim Loslassen
+      const snap = snapshot();
+      if (snap === hist.list[hist.pos]) return;
+      hist.list.length = hist.pos + 1;
+      hist.list.push(snap);
+      if (hist.list.length > 100) hist.list.shift();
+      hist.pos = hist.list.length - 1;
+      updateHistoryButtons();
+      refreshRecommendations(false);
+    }
+
+    function updateHistoryButtons() {
+      document.getElementById('undoBtn').disabled = hist.pos <= 0;
+      document.getElementById('redoBtn').disabled = hist.pos >= hist.list.length - 1;
+    }
+
+    function goHistory(dir) {
+      if (hist.timer) commitHistory();
+      const next = hist.pos + dir;
+      if (next < 0 || next >= hist.list.length) return;
+      hist.pos = next;
+      const sel = state.selectedPartId;
+      applyLoadedProject(JSON.parse(hist.list[next]));
+      if (state.parts.some(p => p.id === sel)) selectPart(sel);
+      clearTimeout(hist.timer);
+      hist.timer = null;
+      updateHistoryButtons();
+    }
+    function undo() { goHistory(-1); }
+    function redo() { goHistory(1); }
+
+    function autoSave() {
+      clearTimeout(hist.timer);
+      hist.timer = setTimeout(commitHistory, 400);
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(getSerializableProject()));
+      } catch (e) {}
+    }
+
+    function saveProjectJSON() {
+      const data = JSON.stringify(getSerializableProject(), null, 2);
+      const blob = new Blob([data], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'gasdruckfeder_projekt.json';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('💾 Projekt als JSON gespeichert.');
+    }
+
+    function loadProjectJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          applyLoadedProject(parsed);
+          showToast('📂 Projekt erfolgreich geladen!');
+        } catch (err) {
+          showToast('Fehler beim Laden der JSON-Datei.');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function applyLoadedProject(data) {
+      if (!data || !Array.isArray(data.parts)) return;
+      state.parts = data.parts;
+      state.nextId = data.nextId || (state.parts.reduce((m, p) => Math.max(m, p.id || 0), 0) + 1);
+      if (data.spring) Object.assign(state.spring, { ox: 0, oy: 0, temp: 20, tMin: -20, tMax: 35, airA: true, airB: false, mountTol: 30, collCheck: true, hingeR: 50, stroke: null, friction: 30, targetLength: null }, data.spring);
+      if (data.targets) Object.assign(state.targets, data.targets);
+      if (data.searchMode) state.searchMode = data.searchMode;
+      if (data.respectNoMount !== undefined) state.respectNoMount = data.respectNoMount;
+      state.selectedPartId = state.parts[0] ? state.parts[0].id : null;
+      syncSearchModeUI();
+      syncSpringInputs();
+      syncPropForm();
+      invalidateHeatmap();
+      updateUI();
+      refreshRecommendations(false);
+    }
+
+    function resetToExample() {
+      state.parts = [
+        {
+          id: 1, type: 'rect', role: 'fixed', name: 'Rahmen / Zarge (Fix)',
+          materialId: 'steel', density: 7850, color: '#475569',
+          depth: 1000, x: -30, y: -170, w: 60, h: 360, rot: 0, hidden: false
+        },
+        {
+          id: 2, type: 'rect', role: 'flap', name: 'Torblatt (Sandwich 40mm)',
+          materialId: 'composite_custom', density: 307, color: '#cbd5e1',
+          sandwich: [
+            { matId: 'steel', t: 0.75 },
+            { matId: 'eps', t: 40 },
+            { matId: 'steel', t: 0.75 }
+          ],
+          depth: 1200, x: 420, y: 20, w: 840, h: 40, rot: 0, hidden: false
+        },
+        {
+          id: 3, type: 'hollow', role: 'flap', name: 'Alu-Verstärkung',
+          materialId: 'alu', density: 2700, color: '#94a3b8',
+          depth: 1200, x: 420, y: -12, w: 800, h: 24, wall: 3, rot: 0, hidden: false
+        },
+        {
+          id: 4, type: 'rect', role: 'nomount', name: 'Antrieb / Kabelkanal',
+          materialId: 'steel', density: 0, color: '#ef4444',
+          depth: 1000, x: -120, y: -90, w: 90, h: 110, rot: 0, hidden: false,
+          blockA: true, blockB: true, blockRod: true, attachToFlap: false, margin: 12
+        }
+      ];
+      state.nextId = 5;
+      state.selectedPartId = 4;
+      state.searchMode = 'fixB';
+      state.respectNoMount = true;
+      state.angle = 0;
+      state.spring = {
+        ax: -45, ay: -210,
+        bx: 240, by: -20,
+        hx: 810, hy: 20,
+        ox: 0, oy: 0,
+        temp: 20, tMin: -20, tMax: 35,
+        airA: true, airB: false, mountTol: 30,
+        collCheck: true, hingeR: 50,
+        stroke: null, friction: 30,
+        count: 2,
+        f1: 310,
+        progression: 1.25,
+        startAngle: 0,
+        endAngle: 90,
+        targetLength: null
+      };
+      state.targets = {
+        target1Kg: 3.0, target1Dir: -1,
+        target2Kg: 4.0, target2Dir: 1
+      };
+      syncSearchModeUI();
+      syncSpringInputs();
+      syncPropForm();
+      invalidateHeatmap();
+      resetView();
+      updateUI();
+      refreshRecommendations(false);
+      showToast('🔄 Beispielprojekt geladen.');
+    }
+
+    // =========================================================================
+    // 14. INITIALISIERUNG
+    // =========================================================================
+    window.loadProjectJSON = loadProjectJSON;
+
+    window.onload = function () {
+      const fileInputEl = document.getElementById('fileInput');
+      if (fileInputEl) {
+        fileInputEl.addEventListener('change', loadProjectJSON);
+      }
+
+      createPatterns();
+      populateMaterialSelects();
+      resizeCanvases();
+      window.addEventListener('resize', resizeCanvases);
+      new ResizeObserver(() => resizeCanvases()).observe(cadCanvas.parentElement);
+
+      let loaded = false;
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          applyLoadedProject(JSON.parse(saved));
+          resetView();
+          loaded = true;
+        }
+      } catch (e) {}
+
+      if (!loaded) resetToExample();
+      commitHistory();
+      requestAnimationFrame(animateLoop);
+    };
+  </script>
+</body>
+</html>
