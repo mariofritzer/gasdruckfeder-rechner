@@ -4269,7 +4269,11 @@
     cadCanvas.addEventListener('wheel', e => {
       e.preventDefault();
       const sc = getPointerScreen(e);
-      zoomCanvas(e.deltaY < 0 ? 1.12 : 1 / 1.12, sc);
+      // Proportional zum Scroll-Betrag: feine Räder/Touchpads (z. B. MX Master) senden viele kleine Events,
+      // klassische Mausräder wenige große. Alles wird auf Pixel normiert und exponentiell umgerechnet.
+      let dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1);
+      dy = Math.max(-120, Math.min(120, dy));
+      zoomCanvas(Math.exp(-dy * (e.ctrlKey ? 0.01 : 0.0015)), sc);
     }, { passive: false });
 
     // Drag & Drop aus der Formen-Palette
